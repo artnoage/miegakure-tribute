@@ -45,7 +45,7 @@ function lotus(m, x, y, z, r, white) {
   m.ball(x, y + 0.376 * r, z, r * 0.37, r * 0.35, r * 0.37, 0xffaf29, 9, 5)
 }
 
-function shoal(parent, rng, mat, rocks, n, rad, white) {
+export function shoal(parent, rng, mat, rocks, n, rad, white) {
   const m = new Model()
   const spots = []
   for (let i = 0; i < n; i++) {
@@ -97,7 +97,7 @@ function shoal(parent, rng, mat, rocks, n, rad, white) {
   m.mesh(parent, mat)
 }
 
-function paper(parent, paint, lit) {
+export function paper(parent, paint, lit) {
   const m = new Model(),
     b = new Model()
   const ivory = 0xffecad,

@@ -94,7 +94,7 @@ export function leafPrint(type) {
   return tex
 }
 
-function leafMaterial(kind, env) {
+export function leafMaterial(kind, env) {
   const mat = new T.MeshLambertMaterial({
     vertexColors: true,
     side: T.DoubleSide,
@@ -120,7 +120,7 @@ function leafMaterial(kind, env) {
   return mat
 }
 
-class Leaves {
+export class Leaves {
   p = []
   c = []
   uv = []
@@ -157,7 +157,7 @@ class Leaves {
   }
 }
 
-function tree(parent, kind, rng, wood, leaf) {
+export function tree(parent, kind, rng, wood, leaf) {
   const pine = kind === 'pine',
     cherry = kind === 'cherry'
   const m = new Model(),
@@ -291,7 +291,7 @@ function bamboo(parent, rng, mat) {
 }
 
 // Hanging rice-paper lamps and stone lanterns have warm unlit panes.
-function lantern(parent, paint, lit, blue = false) {
+export function lantern(parent, paint, lit, blue = false) {
   const m = new Model(),
     light = new Model()
   m.box(0, 0.061, 0, 0.427, 0.122, 0.427, 0x515c60, 0.043, 0x858979)
@@ -360,7 +360,7 @@ export function greenwood(screen) {
 
 // Groundcover is attached to the visible top of each bank. Its long
 // dimension follows the bank's cut, including between the two main views.
-function cover(parent, b, rng, mat) {
+export function cover(parent, b, rng, mat) {
   const m = new Model(),
     width = b.x2 - b.x1,
     d = (b.z2 - b.z1) / 2
@@ -535,6 +535,17 @@ function cover(parent, b, rng, mat) {
   }
   // Larger groups frame each composition and leave the path unobstructed.
   const groups = {
+    iris: [
+      [0.36, 2.4, 0.31],
+      [2.53, -2.16, 0.54],
+      [0.46, -1.62, 0.37],
+      [2.81, 0.03, 0.225],
+    ],
+    temple: [
+      [0.47, -2.23, 0.25],
+      [2.61, 1.89, 0.38],
+      [0.52, 2.22, 0.31],
+    ],
     garden: [
       [0.59, -1.7, 0.45],
       [1.73, -1.73, 0.46],

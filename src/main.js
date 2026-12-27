@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { greenwood } from './garden.js'
 import { renderer } from './render.js'
-import { clamp, smooth, span, grounds, gate, inside, height } from './world.js'
+import { clamp, smooth, span, gate, inside } from './world.js'
 import { sliced } from './slice.js'
 import { land, pathStones, aviary, moonGate, stairRails } from './architecture.js'
 import { hare } from './hare.js'
@@ -11,11 +11,14 @@ import { pond, breeze } from './pond.js'
 import { Play, padAt } from './play.js'
 import { sectionMap } from './diagram.js'
 import { Framing } from './camera.js'
+import { FerryPlay, crossings, cell, channel, bell } from './ferry.js'
+import { nightGarden } from './night.js'
+import { chart } from './chart.js'
+import { group } from './geometry.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = $('garden'),
   audio = sounds(),
-  game = new Play(audio),
   motion = matchMedia('(prefers-reduced-motion: reduce)')
 let surface
 try {
@@ -25,14 +28,33 @@ try {
   throw error
 }
 const { scene, paint, earth, camera } = surface
-const models = [land(), pathStones(), aviary(), moonGate(), stairRails()].map((m) => sliced(scene, m, earth))
-const grove = greenwood(surface),
-  bunny = hare(scene, paint.clone()),
-  spark = magic(surface, grove),
+const bunny = hare(scene, paint.clone()),
   framing = new Framing(surface)
-const water = pond(surface),
-  wind = breeze(surface)
-const diagram = sectionMap(game)
+const gardens = new Map()
+function loadGarden(moon) {
+  const local = { ...surface, scene: group(scene) }
+  if (moon) return { ...nightGarden(local), game: new FerryPlay(audio), root: local.scene }
+  const models = [land(), pathStones(), aviary(), moonGate(), stairRails()].map((m) =>
+    sliced(local.scene, m, earth),
+  )
+  const grove = greenwood(local),
+    spark = magic(local, grove),
+    water = pond(local),
+    wind = breeze(local)
+  return { game: new Play(audio), root: local.scene, models, grove, spark, water, wind }
+}
+let game,
+  garden,
+  moon,
+  suggest,
+  wasAboard = false,
+  lastObjective
+const diagram = sectionMap()
+const ferryMap = chart((dir) => {
+  if (!moon || game.busy) return
+  hint(false)
+  game.sail(dir)
+}, toast)
 const pointer = ring(scene, 0.218, 0.029, 0xffef87)
 const preview = ring(scene, 0.175, 0.027, 0xfff4af)
 pointer.visible = preview.visible = false
@@ -51,23 +73,107 @@ function toast(message) {
   $('toast').classList.add('show')
   toastUntil = time + 2.55
 }
-function hint(open, extra = false) {
+function levels(open) {
+  if (open) hint(false)
+  $('levelList').hidden = !open
+  $('levels').setAttribute('aria-expanded', String(open))
+}
+function choose(next) {
+  levels(false)
+  if (moon === next) return
+  location.hash = next ? 'moon-ferry' : 'caged-sun'
+}
+function select() {
+  if (game) blur()
+  document.activeElement?.blur()
+  const next = location.hash === '#moon-ferry'
+  if (moon === next) return
+  moon = next
+  if (garden) garden.root.visible = false
+  if (!gardens.has(moon)) gardens.set(moon, loadGarden(moon))
+  garden = gardens.get(moon)
+  garden.root.visible = true
+  game = garden.game
+  surface.env.ferry.value = Number(moon)
+  audio.score(moon)
+  framing.ferry = moon ? game : null
+  framing.format()
+  document.body.classList.toggle('moon', moon)
+  document.body.classList.remove('lit', 'won', 'inside')
+  const title = moon ? 'The Moon Ferry' : 'The Caged Sun'
+  $('title').textContent = title
+  document.title = moon ? title + ' · The Caged Sun' : title
+  canvas.setAttribute(
+    'aria-label',
+    title +
+      '. Walk with WASD, arrows or a tap. Tap Space to change the fourth dimension.' +
+      (moon ? ' Select glowing stops to sail.' : ''),
+  )
+  $('goalIcon').setAttribute('href', moon ? '#crescent' : '#sun')
+  $('first').setAttribute('aria-current', String(!moon))
+  $('second').setAttribute('aria-current', String(moon))
+  $('endIcon').setAttribute('href', moon ? '#crescent' : '#sun')
+  $('endTitle').textContent = moon ? 'The bell sings' : 'Dawn returns'
+  $('endText').textContent = moon ? 'Two koi, together again.' : 'The sun is free.'
+  $('nextLabel').textContent = moon ? 'The Caged Sun' : 'The Moon Ferry'
+  $('undoLabel').textContent = moon ? 'Undo move' : 'Undo turn'
+  $('undo').title = moon ? 'Undo the last move (Z)' : 'Undo the last turn (Z)'
+  $('map').setAttribute(
+    'aria-label',
+    moon
+      ? 'Lake chart. The gold line shows the current channel.'
+      : 'Section of the garden in Z and W at the hare’s position',
+  )
+  $('compass').title = moon ? 'Lake chart (I)' : 'Inspect the fourth dimension (I)'
+  $('compass').setAttribute('aria-label', $('compass').title)
+  for (const button of document.querySelectorAll('.route')) button.hidden = true
+  $('complete').hidden = true
+  $('toast').classList.remove('show')
+  hint(false)
+  levels(false)
+  diagram.reset()
+  ferryMap.reset()
+  stopPreview()
+  wasLit = !!game.taken
+  wasWon = wasAboard = false
+  lastObjective = lastCut = lastCompass = null
+  if (__DEV__) window.gardenTest = { ...garden, game, surface, framing, pixel, target }
+}
+function hint(open, extra = false, guide = false) {
+  if (open) levels(false)
+  suggest = null
   $('help').hidden = !open
   $('hint').setAttribute('aria-expanded', String(open))
   if (open) {
+    $('hintTitle').textContent = guide ? 'How to play' : 'Hint'
+    $('clue').hidden = guide
+    $('help').setAttribute('aria-label', $('hintTitle').textContent)
     $('clue').textContent = game.hint(extra)
-    $('detail').hidden = extra || game.hint(true) === game.hint(false)
-    $('undo').hidden = !!game.turn || !game.history.length
+    $('controlsText').textContent = moon
+      ? 'Select the boat to board. Choose a glowing circle on the lake or chart to sail until a reef or the shore stops you. You must stop at a koi to bring it along. Select a pier to step ashore.'
+      : 'Select a spot on the ground to walk there, or use the arrow keys. The jade discs mark useful places to turn.'
+    if (moon && extra && game.aboard && !game.busy) {
+      const move = crossings(game.boat, game.fish, game.axis)[0]
+      if (move?.axis === game.axis) {
+        suggest = move.stop
+        diagram.open()
+      }
+    }
+    $('keysHelp').hidden = !moon
+    $('detail').hidden = guide || extra || game.hint(true) === game.hint(false)
+    $('undo').hidden = game.busy || !game.history.length
   }
 }
 function undo() {
-  if (game.turn || game.won || !game.history.length) return
+  levels(false)
+  if (game.busy || game.won || !game.history.length) return
   stopPreview()
   game.undo()
   hint(false)
   $('toast').classList.remove('show')
 }
 function reset() {
+  levels(false)
   game.reset()
   framing.home()
   hint(false)
@@ -80,12 +186,14 @@ function reset() {
   diagram.close()
   lastCut = null
   wasLit = false
-  wasWon = false
+  wasWon = wasAboard = false
+  lastObjective = null
   audio.button()
 }
 function rotate(hold = false) {
   stopPreview()
   hint(false)
+  levels(false)
   game.rotate(hold)
 }
 function updateButtons() {
@@ -115,6 +223,15 @@ $('screen').hidden = !document.fullscreenEnabled
 document.addEventListener('fullscreenchange', updateButtons)
 updateButtons()
 for (const [id, action] of Object.entries({
+  levels: () => levels($('levelList').hidden),
+  first: () => choose(false),
+  second: () => choose(true),
+  guideLink: () => hint(true, false, true),
+  next: () => {
+    const other = gardens.get(!moon)
+    if (other?.game.won) other.game.reset()
+    choose(!moon)
+  },
   sound: () => {
     audio.toggle()
     updateButtons()
@@ -126,6 +243,7 @@ for (const [id, action] of Object.entries({
   restart: reset,
   again: reset,
   undo,
+  mapUndo: undo,
   q: () => framing.rotate(-1),
   e: () => framing.rotate(1),
 })) {
@@ -136,6 +254,8 @@ for (const [id, action] of Object.entries({
 }
 const hotkeys = {
   KeyI: 'compass',
+  Digit1: 'first',
+  Digit2: 'second',
   KeyF: 'screen',
   KeyH: 'hint',
   KeyM: 'sound',
@@ -160,6 +280,7 @@ window.addEventListener('keydown', (e) => {
   if (e.repeat) return
   audio.start()
   if (k === 'Escape') {
+    levels(false)
     hint(false)
     diagram.close()
     return
@@ -177,7 +298,13 @@ window.addEventListener('keydown', (e) => {
   if (k === 'Space') rotate(true)
   if (moveCodes.has(k)) {
     hint(false)
+    levels(false)
     keys.add(k)
+    if (moon && game.aboard) {
+      const dx = Number(k === 'KeyD' || k === 'ArrowRight') - Number(k === 'KeyA' || k === 'ArrowLeft')
+      const du = Number(k === 'KeyS' || k === 'ArrowDown') - Number(k === 'KeyW' || k === 'ArrowUp')
+      game.steer(...framing.axes(dx, du))
+    }
   }
 })
 window.addEventListener('keyup', (e) => {
@@ -217,22 +344,46 @@ function pixel(x, y, z) {
   return [innerWidth * (0.5 + pos.x / 2), innerHeight * (0.5 - pos.y / 2)]
 }
 function target(X, Y) {
+  if (!framing.pose) return null
   const { axis, cut } = game
   const scale = innerHeight / framing.pose.size
   const close = (x, y, z, rad) => {
     const [a, b] = pixel(x, y, z)
     return Math.hypot(X - a, Y - b) < Math.max(scale * rad, 18)
   }
-  if (!game.taken && spark.sun.g.visible && close(...spark.sun.g.position.toArray(), 0.53)) return [0, 0]
-  if (spark.portal.root.visible && close(...spark.portal.root.position.toArray(), 0.96))
-    return [gate.x, axis ? 0 : gate.z]
-  for (const { g, l } of spark.pads) {
-    if (g.visible && close(g.position.x, l.y + 0.08, g.position.z, 0.535)) return [l.x, g.position.z]
+  if (moon) {
+    const u = game.position[channel(axis)]
+    if (
+      !game.aboard &&
+      garden.craft.boat.visible &&
+      game.side === Math.sign(game.p.x) &&
+      (close(0, 0, u, 1.05) || close(0, -0.565, u, 0.897))
+    )
+      return [0, u]
+    if (garden.temple.root.visible && close(bell.x, 1.35, garden.temple.root.position.z, 1.13))
+      return [bell.x, axis ? 0 : bell.z]
+    if (game.aboard) {
+      for (const { anchor } of garden.craft.marks) {
+        if (anchor.visible && close(...anchor.position.toArray(), 0.725)) return [0, anchor.position.z]
+      }
+      for (const { model, k } of garden.craft.fish) {
+        if (!model.visible || game.fish & k.bit) continue
+        if (close(...model.position.toArray(), 0.893)) return [0, k[channel(axis)] * cell]
+      }
+    }
+  } else {
+    const { spark } = garden
+    if (!game.taken && spark.sun.g.visible && close(...spark.sun.g.position.toArray(), 0.53)) return [0, 0]
+    if (spark.portal.root.visible && close(...spark.portal.root.position.toArray(), 0.96))
+      return [gate.x, axis ? 0 : gate.z]
+    for (const { g, l } of spark.pads) {
+      if (g.visible && close(g.position.x, l.y + 0.08, g.position.z, 0.535)) return [l.x, g.position.z]
+    }
   }
   ray.setFromCamera({ x: (X / innerWidth) * 2 - 1, y: 1 - (Y / innerHeight) * 2 }, camera)
   let best = 1e6,
     hit = null
-  for (const bed of grounds) {
+  for (const bed of game.grounds) {
     const s = span(cut, bed.z1, bed.z2, bed.w1, bed.w2)
     if (!s) continue
     const t = (bed.y + 0.05 - ray.ray.origin.y) / ray.ray.direction.y
@@ -244,6 +395,15 @@ function target(X, Y) {
       best = score
       hit = [x, u]
     }
+  }
+  if (moon && game.aboard && !hit) {
+    ray.ray.at((-0.832 - ray.ray.origin.y) / ray.ray.direction.y, marker)
+    if (
+      Math.abs(marker.x) < 0.926 &&
+      Math.abs(marker.z) < 5.728 &&
+      Math.abs(marker.z - game.position[channel(axis)]) > 0.861
+    )
+      return [0, marker.z]
   }
   return hit
 }
@@ -258,14 +418,20 @@ function stopPreview() {
 }
 canvas.addEventListener('pointerleave', stopPreview)
 function hover(x, y) {
-  if (!framing.pose || game.turn || game.point || game.won || game.moving) return
+  if (!framing.pose || game.busy || game.point || game.won || game.moving) return
   const dst = target(x, y)
   if (!dst) {
     stopPreview()
     return
   }
   const [a, u] = dst
-  const h = height(a, game.axis ? game.p.z : u, game.axis ? u : game.p.w)
+  if (moon && a === 0) {
+    preview.visible = false
+    canvas.style.cursor = 'pointer'
+    previewUntil = time + 1.23
+    return
+  }
+  const h = game.height(a, game.axis ? game.p.z : u, game.axis ? u : game.p.w)
   if (h === null) {
     stopPreview()
     return
@@ -283,6 +449,7 @@ const distance = () => {
 canvas.addEventListener('pointerdown', (e) => {
   if (game.won) return
   stopPreview()
+  levels(false)
   hint(false)
   document.activeElement?.blur()
   canvas.setPointerCapture(e.pointerId)
@@ -317,11 +484,20 @@ function offPointer(e) {
 }
 canvas.addEventListener('pointercancel', offPointer)
 canvas.addEventListener('pointerup', (e) => {
-  if (pointerDown && !dragged && !game.turn && !game.won) {
+  if (pointerDown && !dragged && !game.busy && !game.won) {
     const dest = target(e.clientX, e.clientY)
     if (dest && !game.go(...dest)) {
       const range = Math.hypot(game.p.x - dest[0], game.p[game.axis ? 'w' : 'z'] - dest[1])
-      if (range > 0.65) toast('No path in this slice.')
+      if (range > 0.65)
+        toast(
+          moon
+            ? game.aboard
+              ? 'Sail to a lit circle or turn in 4D.'
+              : !game.pierInView
+                ? 'Turn in 4D to find the pier again.'
+                : 'Select the paper boat to board.'
+            : 'No path in this slice.',
+        )
     }
   }
   offPointer(e)
@@ -370,23 +546,70 @@ function compass(view) {
 }
 function updateUI(view) {
   compass(view)
-  diagram.update()
+  if (moon && game.aboard !== wasAboard) {
+    wasAboard = game.aboard
+    if (wasAboard) diagram.open()
+    else diagram.close()
+  }
+  diagram.update(game, moon ? ferryMap : null, suggest)
+  $('mapUndo').hidden = !moon || !game.history.length || game.busy
+  if (game.message) {
+    toast(game.message)
+    game.message = ''
+  }
   $('turn').classList.toggle('active', !!game.turn)
-  $('turn').classList.toggle('aligned', !!padAt(game.p))
+  $('turn').classList.toggle(
+    'aligned',
+    moon ? game.aboard && !game.busy && !game.sails && !game.axis : !!padAt(game.p),
+  )
   $('turn').querySelector('svg').style.transform = 'rotate(' + game.amount * 90 + 'deg)'
   for (const [el, k] of keycaps) el.classList.toggle('on', keys.has(k))
   if (time > toastUntil) $('toast').classList.remove('show')
-  document.body.classList.toggle('inside', (inside(game.p) && game.amount < 0.65) || framing.zoom > 1.17)
-  document.body.classList.toggle('night', game.p.w < -2.72 && game.amount < 0.45)
-  if (wasLit !== !!game.taken || (!game.taken && document.body.classList.contains('lit'))) {
-    wasLit = !!game.taken
-    document.body.classList.toggle('lit', wasLit)
-    $('objective').textContent = wasLit ? 'Carry the sun to the moon gate.' : 'Free the sun from its cage.'
-    if (wasLit && !game.won) toast('You caught the sun.')
-    else $('toast').classList.remove('show')
+  document.body.classList.toggle(
+    'inside',
+    !moon && ((inside(game.p) && game.amount < 0.65) || framing.zoom > 1.17),
+  )
+  document.body.classList.toggle('night', moon || (game.p.w < -2.72 && game.amount < 0.45))
+  const state = [game.aboard, game.fish, game.side, game.pierInView, !!game.taken].join('/')
+  if (lastObjective !== state) {
+    lastObjective = state
+    let goal
+    if (moon) {
+      goal =
+        game.fish === 3
+          ? game.side === 1
+            ? 'Ring the temple bell.'
+            : 'Find the temple pier.'
+          : game.aboard
+            ? 'Stop at both koi.'
+            : game.pierInView
+              ? 'Board the paper ferry.'
+              : 'Find the wooden pier.'
+      $('amber').classList.toggle('found', !!(game.fish & 1))
+      $('jade').classList.toggle('found', !!(game.fish & 2))
+      $('catch').setAttribute(
+        'aria-label',
+        Number(!!(game.fish & 1)) + Number(!!(game.fish & 2)) + ' of 2 koi',
+      )
+    } else {
+      goal = game.taken ? 'Carry the sun to the moon gate.' : 'Free the sun from its cage.'
+      if (!wasLit && game.taken && !game.won) toast('You caught the sun.')
+      wasLit = !!game.taken
+      document.body.classList.toggle('lit', wasLit)
+    }
+    $('catch').hidden = !(moon && (game.aboard || game.fish))
+    $('moveLabel').textContent = game.aboard ? 'Click to sail' : 'Click to walk'
+    $('tapLabel').textContent = game.aboard ? 'Tap to sail' : 'Tap to walk'
+    $('objective').textContent = goal
+    document.body.classList.toggle('aboard', !!game.aboard)
+  }
+  if (game.aboard) {
+    const sideways = framing.axes(0, 1)[0] !== 0
+    $('movement').classList.toggle('across', sideways)
   }
   if (!wasWon && game.won) {
     wasWon = true
+    levels(false)
     hint(false)
     $('toast').classList.remove('show')
     document.body.classList.add('won')
@@ -395,7 +618,7 @@ function updateUI(view) {
   }
   if (game.won > 2.4 && $('complete').hidden) {
     $('complete').hidden = false
-    $('again').focus({ preventScroll: true })
+    $(moon ? 'again' : 'next').focus({ preventScroll: true })
   }
 }
 function step(now) {
@@ -410,7 +633,8 @@ function step(now) {
   game.update(dt, game.turn ? key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') : dx, du, motion.matches)
   const { p, cut, amount, taken, won } = game
   const view = framing.frame(p, dt, amount, won, motion.matches)
-  if (lastCut !== cut) {
+  if (!moon && lastCut !== cut) {
+    const { models, grove } = garden
     for (const obj of models) obj.update(cut)
     grove.update(cut)
     lastCut = cut
@@ -425,7 +649,8 @@ function step(now) {
     game.moving ? 1 : 0,
     smooth(clamp((won - 2.27) * 3)) * smooth(clamp(4.5 - won)),
   )
-  spark.update(p, cut, time, taken, won, view, game.y)
+  if (moon) garden.update(game, time, suggest, view.az)
+  else garden.spark.update(p, cut, time, taken, won, view, game.y)
   pointer.visible = !!game.point
   if (preview.visible) {
     if (game.moving || game.turn || game.won || previewUntil < time) stopPreview()
@@ -433,13 +658,15 @@ function step(now) {
   }
   if (game.point) {
     const { x, u } = game.point
-    const y = height(x, game.axis ? p.z : u, game.axis ? u : p.w)
+    const y = game.height(x, game.axis ? p.z : u, game.axis ? u : p.w)
     pointer.position.set(x, (y ?? p.y) + 0.11, u)
     pointer.scale.setScalar(1 + 0.12 * Math.sin(time * 8))
   }
   updateUI(view)
-  water.update(time, cut, won)
-  wind.update(time, cut, won)
+  if (!moon) {
+    garden.water.update(time, cut, won)
+    garden.wind.update(time, cut, won)
+  }
   surface.draw(view, time, clamp(-p.w / 4) * (1 - cut.s * 0.79), clamp(p.w / 4) * (1 - cut.s * 0.79))
   if (!ready) {
     ready = true
@@ -448,7 +675,6 @@ function step(now) {
   }
   requestAnimationFrame(step)
 }
+window.addEventListener('hashchange', select)
+select()
 requestAnimationFrame(step)
-
-// Expose deterministic walkthrough fixtures only in the local development bundle.
-if (__DEV__) window.gardenTest = { game, surface, framing, pixel, spark, grove, models, target }

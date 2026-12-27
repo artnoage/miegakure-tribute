@@ -635,6 +635,7 @@ body.inside:not(.won)::after {
   display: block;
   line-height: 1.32;
 }
+#mapUndo,
 #mapClose {
   position: absolute;
   top: -0.83em;
@@ -646,6 +647,12 @@ body.inside:not(.won)::after {
   height: 2.1em;
   box-shadow: 0 1px 6px #0e343935;
 }
+#mapUndo {
+  left: -0.83em;
+  right: auto;
+  background: #ffe4a3;
+}
+#mapUndo svg,
 #mapClose svg {
   width: 1.22em;
 }
@@ -698,5 +705,407 @@ body.inside:not(.won)::after {
 @media (min-aspect-ratio: 9/10) and (max-width: 635px) {
   #diagram:not([hidden]) ~ #controls #movement {
     visibility: hidden;
+  }
+}
+
+#levels {
+  width: auto;
+  border-radius: 4em;
+  gap: 0.45em;
+  font-weight: 510;
+  padding: 0 1.05em;
+}
+#levels svg {
+  width: 1.41em;
+  height: 1.41em;
+}
+#levelList {
+  position: fixed;
+  z-index: 5;
+  right: var(--pad);
+  top: calc(var(--edge) + var(--circle) + 1em);
+  width: min(20em, 90vw);
+  border: 1px solid #ffdc9496;
+  border-radius: 1.44em;
+  background: #fff9eafb;
+  box-shadow: 0 9px 35px #0e343935;
+  padding: 0.55em;
+}
+#levelList button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 0.91em;
+  width: 100%;
+  padding: 0.69em 0.83em;
+  text-align: left;
+  border-radius: 0.73em;
+  font-weight: 540;
+  font-size: 1.12em;
+}
+#levelList svg {
+  height: 1.93em;
+  width: 1.93em;
+  color: #a96021;
+  stroke-width: 1.36;
+}
+#levelList small {
+  display: block;
+  opacity: 0.76;
+  font-weight: 435;
+  font-size: 0.81em;
+}
+#levelList button[aria-current='true'] {
+  background: var(--ink);
+  color: var(--paper);
+}
+#levelList button[aria-current='true'] svg {
+  color: var(--gold);
+}
+#levelList #guideLink {
+  justify-content: center;
+  font-size: 0.98em;
+  margin-top: 0.18em;
+}
+#levelList button:not([aria-current='true']):hover {
+  background: #d6ceae65;
+}
+body:not(.moon) .round[aria-expanded='true']:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+#help .extras p {
+  margin: 0 0 0.56em;
+}
+#help .decisions:has(#detail[hidden]):has(#undo[hidden]) {
+  display: none;
+}
+#next {
+  background: var(--ink);
+  border: 1px solid #b79955;
+  border-radius: 3em;
+  font-size: 1.13em;
+  color: var(--paper);
+  padding: 0.94em 1.69em;
+  box-shadow: 0 5px 16px #113d4638;
+  display: flex;
+  margin: auto;
+  gap: 0.79em;
+  pointer-events: auto;
+  font-weight: 550;
+}
+#next svg {
+  color: var(--gold);
+  width: 1.25em;
+}
+body:not(.moon) #again,
+body.moon #next {
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  border: 0;
+  font-size: 1em;
+  padding: 0.7em 1.15em;
+}
+body:not(.moon) #again::before {
+  display: none;
+}
+body:not(.moon) #again svg {
+  color: inherit;
+}
+body:not(.moon) #again {
+  margin-top: 0.39em;
+}
+body.moon .victory {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+body.moon #next {
+  order: 2;
+  margin-top: 0.44em;
+}
+#next:hover,
+#again:hover {
+  transform: translateY(-2px);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+#chartArea {
+  position: relative;
+}
+.route {
+  position: absolute;
+  width: 18.33%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+}
+.route:hover,
+.route:focus-visible {
+  background: #b3fff936;
+  outline: 1.5px solid var(--gold);
+  outline-offset: -2px;
+}
+.route:active {
+  transform: translate(-50%, -50%) scale(0.91);
+}
+body.moon {
+  background: #1b2756;
+}
+.moon header,
+.moon #compass,
+.moon #complete,
+.moon #loading {
+  color: var(--paper);
+  text-shadow: 0 2px 6px #101632ae;
+}
+.moon .goal svg,
+.moon #turn svg,
+.moon .victory .sun {
+  color: var(--gold);
+}
+.moon #axisZ {
+  color: #ffb973;
+}
+.moon #axisY {
+  color: #abfcd0;
+}
+.moon #axisW {
+  color: #fbb0e2;
+}
+.moon #loading,
+.moon #complete {
+  background: linear-gradient(90deg, #18193aeb, #202142ce 26%, #24254793 38%, transparent 55%);
+}
+.moon #loading {
+  background: linear-gradient(160deg, #5b4b83, #182847);
+}
+.moon .victory {
+  filter: drop-shadow(0 2px 12px #1e214d71);
+}
+.moon #diagram {
+  background: #141e3bf0;
+  border-color: #ffd69288;
+  padding: 0.57em 0.6em 0.84em;
+  width: clamp(167px, 15.5vw, 220px);
+  backdrop-filter: blur(8px);
+}
+.moon #mapNote {
+  margin-top: -0.14em;
+}
+.moon .round {
+  color: var(--paper);
+  background: #1519386b;
+  border-color: #ffe8b663;
+}
+.moon .round[aria-expanded='true'],
+.moon .round:hover {
+  color: #212450;
+  background: #fff2cf;
+}
+.moon #turn,
+.moon #again {
+  background: #1f284d;
+  border-color: #ffce83ad;
+  box-shadow: 0 3px 14px #15102a61;
+}
+.moon #turn:hover,
+.moon #again:hover {
+  background: #373967;
+}
+.moon #turn.aligned {
+  box-shadow:
+    0 0 0 1px #ffdb83ba,
+    0 0 16px #ffc47560;
+}
+.moon kbd {
+  color: #232449;
+}
+.moon kbd.on {
+  background: #ffd47d;
+}
+.moon #toast {
+  background: #131e3ef5;
+  border: 1px solid #ffe3a950;
+}
+.moon #turn kbd {
+  color: #fff3ce;
+}
+#catch {
+  display: flex;
+  gap: 0.25em;
+}
+#catch svg {
+  height: 1.47em;
+  width: 1.47em;
+  transform: rotate(-25deg);
+  opacity: 0.84;
+}
+#catch #amber {
+  color: #ffbe61;
+}
+#catch #jade {
+  color: #71ffef;
+}
+#catch .found {
+  opacity: 1;
+  fill: currentColor;
+  filter: drop-shadow(0 0 5px currentColor);
+}
+@media (max-aspect-ratio: 9/10) {
+  nav {
+    gap: 0.77em;
+  }
+  #levelList {
+    top: auto;
+    bottom: calc(var(--edge) + 6.8em + var(--circle));
+  }
+  .moon #complete {
+    background: linear-gradient(#121731f5, #202247b3 27%, transparent 53%);
+  }
+  .moon #diagram {
+    width: clamp(141px, 37vw, 189px);
+    left: auto;
+    top: calc(var(--edge) + 0.13em);
+    right: var(--pad);
+    padding: 0.35em 0.34em 0.59em;
+    border-radius: 1.23em;
+  }
+  .moon #mapNote {
+    font-size: 0.83em;
+  }
+  .moon:has(#diagram:not([hidden])) h1 {
+    font-size: clamp(25px, 7vw, 42px);
+  }
+  .moon:has(#diagram:not([hidden])) .goal {
+    font-size: 1em;
+    flex-wrap: wrap;
+    max-width: 48vw;
+    column-gap: 0.38em;
+  }
+  #toast {
+    white-space: normal;
+    width: max-content;
+    max-width: 92vw;
+    text-align: center;
+  }
+}
+@media (max-width: 730px), (max-height: 512px) {
+  #levels span {
+    display: none;
+  }
+  #levels {
+    width: var(--circle);
+    padding: 0;
+  }
+  #levels svg {
+    width: 51%;
+    height: 51%;
+  }
+}
+@media (max-width: 380px) {
+  nav {
+    gap: 0.47em;
+  }
+  :root {
+    --circle: 38px;
+  }
+}
+@media (max-width: 345px) {
+  nav {
+    gap: 0.32em;
+  }
+  :root {
+    --circle: 36px;
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-width: 1000px) {
+  .moon #diagram {
+    width: clamp(132px, 17vw, 160px);
+  }
+  .moon:has(#diagram:not([hidden])) #movement > span.desktop:first-child {
+    display: none;
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-width: 770px) {
+  #controls {
+    gap: 0.86em;
+  }
+  #toast {
+    max-width: 67vw;
+    white-space: normal;
+    text-align: center;
+  }
+  .moon #diagram {
+    width: 127px;
+  }
+}
+
+.aboard #movement:not(.across) kbd:nth-child(even),
+.aboard #movement.across kbd:nth-child(odd) {
+  display: none;
+}
+@media (max-aspect-ratio: 9/10) {
+  .moon .victory h2 {
+    font-size: clamp(35px, 10.8vw, 60px);
+  }
+  .moon .victory p {
+    margin: 0.5em 0 1.03em;
+  }
+  .moon .victory .sun {
+    margin-bottom: 0.49em;
+  }
+  .moon #complete {
+    padding-top: 5.2vh;
+  }
+  .moon #next {
+    margin-top: 0.21em;
+  }
+}
+
+@media (max-aspect-ratio: 9/10) and (max-width: 355px) {
+  .moon #diagram {
+    width: 128px;
+  }
+  .moon:has(#diagram:not([hidden])) h1 {
+    font-size: 23px;
+  }
+  .moon:has(#diagram:not([hidden])) .goal {
+    font-size: 13px;
+    max-width: 45vw;
+  }
+}
+@media (max-aspect-ratio: 9/10) and (max-height: 680px) {
+  :root {
+    --edge: 3.64vh;
+  }
+  nav {
+    bottom: calc(var(--edge) + 4.76em);
+  }
+  #compass {
+    bottom: calc(var(--edge) + 3.49em);
+  }
+  #levelList,
+  #help {
+    bottom: calc(var(--edge) + 5.76em + var(--circle));
+  }
+  .moon #diagram {
+    width: clamp(128px, 34vw, 156px);
+  }
+  .moon .victory h2 {
+    font-size: 33px;
+  }
+  .moon .victory .sun {
+    display: none;
+  }
+  .moon .victory p {
+    margin: 0.22em 0 0.76em;
+  }
+  .moon .victory button#again {
+    padding: 0.69em 1.36em;
+    font-size: 1em;
+  }
+  .moon #complete {
+    padding-top: 4.08vh;
   }
 }

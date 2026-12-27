@@ -128,28 +128,29 @@ function floor(x, z, w, beds = grounds) {
 
 // A conservative foot on the union of solids keeps the hare on the rim
 // even in a very thin section. No fall reset and no invisible teleports.
-export function height(x, z, w) {
-  const r = radius,
-    y = floor(x, z, w)
-  if (!Number.isFinite(y)) return null
-  for (const a of walls)
-    if (x > a.x1 - r && x < a.x2 + r && z > a.z1 - r && z < a.z2 + r && w > a.w1 - r && w < a.w2 + r)
+export const height = groundHeight(grounds, footSupport, walls, obstacles)
+export function groundHeight(beds, support = beds, barriers = [], props = []) {
+  return (x, z, w) => {
+    const r = radius,
+      y = floor(x, z, w, beds)
+    if (!Number.isFinite(y)) return null
+    for (const a of barriers)
+      if (x > a.x1 - r && x < a.x2 + r && z > a.z1 - r && z < a.z2 + r && w > a.w1 - r && w < a.w2 + r)
+        return null
+    for (const a of props) if ((x - a.x) ** 2 + (z - a.z) ** 2 + (w - a.w) ** 2 < (r + a.r) ** 2) return null
+    if (
+      floor(x - r, z, w, beds) < y - 0.17 ||
+      floor(x + r, z, w, beds) < y - 0.17 ||
+      floor(x, z - r, w, support) < y - 0.17 ||
+      floor(x, z + r, w, support) < y - 0.17 ||
+      floor(x, z, w - r, support) < y - 0.17 ||
+      floor(x, z, w + r, support) < y - 0.17
+    )
       return null
-  for (const a of obstacles)
-    if ((x - a.x) ** 2 + (z - a.z) ** 2 + (w - a.w) ** 2 < (r + a.r) ** 2) return null
-  if (
-    floor(x - r, z, w) < y - 0.17 ||
-    floor(x + r, z, w) < y - 0.17 ||
-    floor(x, z - r, w, footSupport) < y - 0.17 ||
-    floor(x, z + r, w, footSupport) < y - 0.17 ||
-    floor(x, z, w - r, footSupport) < y - 0.17 ||
-    floor(x, z, w + r, footSupport) < y - 0.17
-  )
-    return null
-  return y
+    return y
+  }
 }
-
-export function walk(p, axis, dx, du) {
+export function walk(p, axis, dx, du, at = height) {
   const u = axis ? 'w' : 'z'
   const startX = p.x,
     startU = p[u]
@@ -158,7 +159,7 @@ export function walk(p, axis, dx, du) {
     const step = (a, b) => {
       const x = p.x + a,
         d = p[u] + b
-      const y = height(x, axis ? p.z : d, axis ? d : p.w)
+      const y = at(x, axis ? p.z : d, axis ? d : p.w)
       if (y === null || Math.abs(y - p.y) > 0.17) return false
       p.x = x
       p[u] = d
@@ -186,12 +187,12 @@ export function reachesGate(p) {
 // A click can only route through the visible section, with the same
 // collision tests used by manual movement. Search out from the actual
 // player position so narrow links don't depend on a global grid origin.
-export function route(p, axis, targetX, targetU) {
+export function route(p, axis, targetX, targetU, at = height) {
   const u = axis ? 'w' : 'z',
     cell = 0.12,
     width = 217,
     mid = 108
-  const top = (x, d) => height(x, axis ? p.z : d, axis ? d : p.w)
+  const top = (x, d) => at(x, axis ? p.z : d, axis ? d : p.w)
   const source = { x: p.x, u: p[u] },
     goal = { x: targetX, u: targetU }
   function clear(a, b) {

@@ -1,29 +1,37 @@
 # The Caged Sun
 
-Guide a white hare through a four-dimensional garden, free a little sun and bring it to the moon gate. One puzzle, no timer. A browser with WebGL 2 is required.
+Guide a white hare through two gardens in four spatial dimensions. Both puzzles are open from the start. There is no timer. Use a browser with WebGL 2.
 
 ## Playing
 
+Choose **Levels** to switch puzzles or read **How to play**. The tab remembers your place in each garden until you reload it.
+
+1. **The Caged Sun** opens at the main address or `#caged-sun`. Free a little sun and carry it to the moon gate. Jade discs mark useful places to turn.
+2. **The Moon Ferry** opens at `#moon-ferry`. Select the paper boat to board. A sail goes to the last open pool before a reef or the shore. **Stop** in each koi’s pool to bring it along. Bring both to the temple pier and walk up to the bronze bell.
+
+Click or tap to move. A drag changes the camera. Tap **Turn in 4D** or press **Space** once to see a different slice through the same garden. The hare stays at the same point during a turn. In the boat, watch the gold line on the chart turn through the lake. You can experiment freely and undo as often as you like.
+
 | Action | Keyboard | Mouse or touch |
 |---|---|---|
-| Walk | WASD or arrows | Click or tap the ground |
-| Turn through the fourth dimension | Space | Turn in 4D |
+| Choose a level | 1 or 2 | Levels |
+| Walk | WASD or arrows | Select the ground |
+| Sail | W or S in the starting view | Select a lit circle on the lake or chart |
+| Step ashore at a pier | A or D in the starting view | Select the pier or bank |
+| Change the slice | Space | Turn in 4D |
 | Inspect the rotation | Hold Space, then use left and right | Hold the turn button, then slide sideways |
-| Show the slice map | I | Select the axes |
+| Open the map or chart | I | Select the axes |
 | Change the view | Q and E to orbit, C to reset | Drag to orbit, scroll or pinch to zoom |
 | Ask for a hint | H | Light bulb |
-| Undo the last turn and the walk since then | Z | Light bulb, then Undo turn |
-| Restart | R | Circular arrow |
+| Undo a turn or ferry move | Z | Light bulb, then Undo, or the chart’s back arrow |
+| Restart the current level | R | Circular arrow in the main toolbar |
 | Mute or unmute | M | Speaker |
 | Toggle full screen where available | F | Full screen icon |
-
-You can turn anywhere. The hare stays at the same point in four dimensions throughout the turn. Watch what happens to objects as the new slice passes through them.
 
 ## Running locally
 
 Use Node.js 22 or later and run `npm ci`, then `npm run dev`. Open the loopback address printed by the server. Run `npm test` for the geometry and gameplay tests. Use `npm run build` for an optimized static build in `dist/`.
 
-The score is an optional MP3. Set `GARDEN_AUDIO` to its path or put it at `.local/garden.mp3`. Without it the game uses the synthesized sound effects alone. The 3D geometry, textures and effects are generated in the browser.
+Each level has an optional instrumental score. Set `GARDEN_AUDIO` and `FERRY_AUDIO` to the respective MP3 paths, or put them at `.local/garden.mp3` and `.local/ferry.mp3`. A level with no recording uses the synthesized sound effects alone. The 3D geometry, textures and effects are generated in the browser.
 
 ## How the garden works
 
@@ -34,11 +42,14 @@ z = zₚ + u cos θ
 w = wₚ + u sin θ
 ```
 
-At 0° walking changes X and Z. At 90° it changes X and W. The intermediate angles are inspectable. The inset shows the same line over a ZW section at the hare's current X.
+At 0° walking changes X and Z. At 90° it changes X and W. The intermediate angles are inspectable. The inset in the first level shows the same line over the ZW section at the hare’s current X. The ferry chart shows the lake at X = 0, with Z across and W down.
 
 - `src/world.js` defines the garden, the shared collision rules and the path search for clicks. Walking can only reach points connected in the current slice.
 - `src/slice.js` clips 4D solids built from convex 3D parts with finite W extents. At 90° it computes each XY intersection directly and extrudes it through the W interval.
 - `src/architecture.js` builds the solid terrain and structures. Decorative trees and lamps scale into elliptical sections. Grass is fitted to the visible surface of each bank.
-- `src/play.js` tracks movement, turns, undo, the light and the gate. `src/main.js` binds controls and draws the scene.
+- `src/play.js` tracks movement, turns, undo, the light and the gate. `src/main.js` binds controls and draws the active scene.
+- `src/ferry.js` defines the five-by-five lake, boarding, sailing and landing. Each detailed hint performs a breadth-first search from the current stop with the two collected fish recorded as bits. The two orientations are freely interchangeable at rest.
+- `src/chart.js` draws the chart from those same rules. `src/night.js`, `src/belfry.js` and `src/voyage.js` build and animate the twilight garden.
+- `test/ferry.test.js` checks the movement rules against a separate board representation, proves all reachable stops can lead to a win, checks both collection orders and replays the puzzle through the bell at multiple frame rates. `test/world.test.js` checks the original puzzle, its geometry and its complete route.
 
 The local developer build has a browser inspection handle, `window.gardenTest`. The optimized bundle omits it.

@@ -13,6 +13,20 @@
   </head>
   <body>
     <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="boat" viewBox="0 0 24 24">
+        <path d="M2 10l10 3 10-3-5 8H7zM6 11l6-8 6 8M12 3v10M3 21h18" />
+      </symbol>
+      <symbol id="crescent" viewBox="0 0 24 24">
+        <path d="M20.9 14.6A9.2 9.2 0 0 1 9.4 3.1a9.26 9.26 0 1 0 11.5 11.5Z" />
+        <path d="m17 2 1.2 3.8L22 7l-3.8 1.2L17 12l-1.2-3.8L12 7l3.8-1.2Z" />
+      </symbol>
+      <symbol id="fish" viewBox="0 0 24 24">
+        <path d="M2 7l5 5-5 5 1-5zM7 12q6-10 15 0-8 10-15 0zM11 8l-1-4 6 3" />
+        <circle cx="17.5" cy="11.5" r=".6" />
+      </symbol>
+      <symbol id="levelsIcon" viewBox="0 0 24 24">
+        <path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5" />
+      </symbol>
       <symbol id="sun" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="5.6" />
         <path
@@ -23,6 +37,9 @@
         <path d="M3 9h4l5-4v14l-5-4H3ZM15.5 8.5a5 5 0 0 1 0 7m3-10a9 9 0 0 1 0 13" />
       </symbol>
       <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3ZM16 10l5 5m0-5-5 5" /></symbol>
+      <symbol id="back" viewBox="0 0 24 24">
+        <path d="M8 4 2.5 9.5 8 15M3 9.5h11.5a5 5 0 1 1 0 10H11" />
+      </symbol>
       <symbol id="reload" viewBox="0 0 24 24"><path d="M4.6 9a8 8 0 1 1-.2 5.3M4 4v5.5h5.5" /></symbol>
       <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5" /></symbol>
       <symbol id="contract" viewBox="0 0 24 24"><path d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5" /></symbol>
@@ -46,13 +63,26 @@
       aria-label="The Caged Sun, a garden in four spatial dimensions. Move with WASD, arrows, or a tap. Press Space to turn between depth and the fourth dimension."
     ></canvas>
     <header>
-      <h1>The Caged Sun</h1>
+      <h1 id="title">The Caged Sun</h1>
       <div class="goal">
-        <svg aria-hidden="true"><use href="#sun" /></svg
+        <svg aria-hidden="true"><use id="goalIcon" href="#sun" /></svg
         ><span id="objective" aria-live="polite">Free the sun from its cage.</span>
+        <span id="catch" hidden
+          ><svg id="amber"><use href="#fish" /></svg><svg id="jade"><use href="#fish" /></svg
+        ></span>
       </div>
     </header>
     <nav aria-label="Game controls">
+      <button
+        id="levels"
+        class="round"
+        aria-label="Choose level"
+        title="Choose level (1 or 2)"
+        aria-expanded="false"
+        aria-controls="levelList"
+      >
+        <svg><use href="#levelsIcon" /></svg><span>Levels</span>
+      </button>
       <button
         id="hint"
         class="round"
@@ -73,26 +103,40 @@
         <svg><use href="#expand" /></svg>
       </button>
     </nav>
+    <aside id="levelList" hidden aria-label="Levels">
+      <button id="first">
+        <svg><use href="#sun" /></svg><span><small>Level 1</small>The Caged Sun</span>
+      </button>
+      <button id="second">
+        <svg><use href="#boat" /></svg><span><small>Level 2</small>The Moon Ferry</span>
+      </button>
+      <button id="guideLink">How to play</button>
+    </aside>
     <aside id="help" hidden aria-label="Hint">
       <button id="hide" aria-label="Close hint" title="Close">
         <svg><use href="#close" /></svg>
       </button>
-      <h2>Hint</h2>
+      <h2 id="hintTitle">Hint</h2>
       <p id="clue" aria-live="polite"></p>
       <div class="decisions">
         <button id="detail">A little more</button>
         <button id="undo" title="Undo the last turn (Z)" hidden>
-          <svg><use href="#reload" /></svg> Undo turn
+          <svg><use href="#back" /></svg> <span id="undoLabel">Undo turn</span>
         </button>
       </div>
       <div class="extras">
+        <p id="controlsText"></p>
+        <p id="keysHelp" class="desktop">
+          With the starting view, press W or S to sail. Use A or D to step onto a pier.
+        </p>
+        <p>Turning in 4D changes which paths you can see. The hare stays in the same place.</p>
         <span class="desktop"
-          >Click to walk or use the arrow keys. Hold Space and use ← → to study a turn. Click the axes for a
-          slice map. Press Z to undo a turn or C to center the view.</span
+          >Tap Space to turn. Hold it and use ← → to look halfway. Drag to orbit. Press I for the map, Z to
+          undo or C to center.</span
         >
         <span class="touch"
-          >Drag to look around. Pinch to zoom. Hold Turn in 4D, then slide to study the turn. Tap the axes to
-          see the slice map.</span
+          >Tap Turn in 4D once. Hold it and slide to peek. Drag the garden to look around. Pinch to
+          zoom.</span
         >
       </div>
     </aside>
@@ -127,21 +171,28 @@
       </svg>
     </button>
     <div id="diagram" hidden>
+      <button id="mapUndo" aria-label="Undo move" title="Undo move (Z)" hidden>
+        <svg><use href="#back" /></svg>
+      </button>
       <button id="mapClose" aria-label="Close slice view">
         <svg><use href="#close" /></svg>
       </button>
-      <canvas
-        id="map"
-        width="360"
-        height="360"
-        aria-label="Section of the garden in Z and W at the hare’s position"
-      ></canvas>
+      <div id="chartArea">
+        <canvas
+          id="map"
+          width="360"
+          height="360"
+          aria-label="Section of the garden in Z and W at the hare’s position"
+        ></canvas>
+        <button class="route" hidden></button><button class="route" hidden></button>
+      </div>
       <span id="mapNote"></span>
     </div>
     <div id="controls">
       <div id="movement" class="action">
         <span class="desktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
-        <span class="desktop">Move</span><span class="touch">Tap to walk</span>
+        <span id="moveLabel" class="desktop">Click to walk</span
+        ><span id="tapLabel" class="touch">Tap to walk</span>
       </div>
       <button
         id="turn"
@@ -158,14 +209,17 @@
         <button id="e" aria-label="Orbit right">
           <kbd class="desktop">E</kbd><svg class="touch"><use href="#right" /></svg>
         </button>
-        <span class="desktop">Orbit</span>
+        <span class="desktop">Drag to look</span>
       </div>
     </div>
     <section id="complete" hidden aria-live="polite">
       <div class="victory">
-        <svg class="sun"><use href="#sun" /></svg>
-        <h2>Dawn returns</h2>
-        <p>The sun is free.</p>
+        <svg class="sun"><use id="endIcon" href="#sun" /></svg>
+        <h2 id="endTitle">Dawn returns</h2>
+        <p id="endText">The sun is free.</p>
+        <button id="next">
+          <span id="nextLabel">The Moon Ferry</span><svg><use href="#right" /></svg>
+        </button>
         <button id="again">
           <svg><use href="#reload" /></svg> Play again
         </button>

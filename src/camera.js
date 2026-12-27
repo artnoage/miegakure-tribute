@@ -19,6 +19,10 @@ export class Framing {
   format() {
     this.defaultAz = this.surface.env.aspect.value < 0.72 ? -1.045 : homeAz
     this.defaultPitch = this.surface.env.aspect.value < 0.72 ? 0.811 : 0.612
+    if (this.ferry) {
+      this.defaultAz = this.surface.env.aspect.value < 0.8 ? -0.413 : -0.386
+      this.defaultPitch = this.surface.env.aspect.value < 0.8 ? 0.797 : 0.564
+    }
     this.home()
     this.az = this.targetAz
     this.pitch = this.targetPitch
@@ -67,6 +71,48 @@ export class Framing {
       r = Math.max(r, h + radius)
       b = Math.min(b, v - radius)
       t = Math.max(t, v + radius)
+    }
+    if (this.ferry) {
+      // The camera fits the ends of the lake even when an island has left
+      // the slice. All launchable pools stay in shot while the boat moves.
+      const aspect = this.surface.env.aspect.value
+      const sailing = this.ferry.aboard
+      const shallow = clamp((508 - this.surface.gl.domElement.clientHeight) / 196)
+      const atBell = axis ? Math.abs(p.z + 1.72) < 1.86 : Math.abs(p.w) < 1.72
+      const atPier = axis ? p.z >= -2.2 && p.z <= 3.64 : Math.abs(p.w) < 1.38
+      for (const s of [-1, 1]) {
+        for (const x of [-1.34, 1.34]) include(x, -0.71, s * 5.45, 0.31)
+        for (const x of [-0.86, 0.86]) include(x, 1.51, s * 4.32, 0.19)
+      }
+      if (axis && Math.abs(p.z - 2.16) < 1.36) include(4.64, 2.77, -4.32, 0.37)
+      if (!axis && Math.abs(p.w + 2.16) < 1.36) include(4.64, 1.27, -4.32, 0.55)
+      if (atPier) {
+        for (const u of axis ? [-1.37, 1.37] : [-2.2, 3.64]) include(-6.19, -0.7, u, 0.17)
+        if (!axis || Math.abs(p.z + 0.81) < 1.12) include(-5.04, 3.68, axis ? 0 : -0.81, 1.19)
+      }
+      if (atBell) {
+        for (const u of axis ? [-1.37, 1.37] : [-3.67, 1.66]) include(6.11, -0.72, u, 0.24)
+        include(4.42, 4.54, axis ? 0 : -1.72, 0.46)
+        include(6.16, 3.08, axis ? -1.4 : -3.51, 0.27)
+      }
+      include(p.x, p.y + 1.61, axis ? p.w : p.z, 0.28)
+      const close = aspect < 0.8
+      const fitWidth = close && sailing ? 11.84 : close ? 14.19 : 14.81
+      const size = Math.max(
+        fitWidth / aspect,
+        ((r - l) * (close ? 1.067 : 1.101)) / aspect,
+        (t - b) * (close ? 1.42 : 1.304 + 0.096 * shallow),
+        (sailing ? 10.43 : 10.26) + 1.15 * shallow,
+      )
+      const focus = clamp((this.zoom - 1) * 0.84, 0, 0.96)
+      const auto = close && sailing ? 0.67 : sailing ? 0.46 : 0.082
+      const midX = mix((l + r) * 0.5 * (1 - auto), co * p.x - si * (axis ? p.w : p.z), focus)
+      const midV = mix(
+        (b + t) * 0.5 - (close ? 0.04 : 0.13 + 0.351 * shallow),
+        cp * 0.64 - sp * (p.x * si + (axis ? p.w : p.z) * co),
+        focus,
+      )
+      return { x: midX * co, z: -midX * si, y: midV / cp, size: size / this.zoom }
     }
     for (const bed of grounds) {
       const bounds = span(cut, bed.z1, bed.z2, bed.w1, bed.w2)
@@ -123,7 +169,7 @@ export class Framing {
     result.size += Math.sin(Math.PI * amount) * 0.79
     // Within the locked room a steeper look separates the sun from
     // the two floor inlays in screen space.
-    const inner = inside(p) ? 1 - blend : 0
+    const inner = !this.ferry && inside(p) ? 1 - blend : 0
     if (inner > 0) {
       result.pitch = mix(
         result.pitch,
@@ -145,6 +191,17 @@ export class Framing {
       result.size = mix(result.size, narrow ? 10.53 : 7.24, f)
       result.pitch = mix(result.pitch, 0.398, f)
       result.az = mix(result.az, homeAz + 0.135, f)
+      if (this.ferry) {
+        result.x = mix(result.x, narrow ? 4.42 : 2.81, f)
+        result.y = mix(result.y, narrow ? 2.82 : 1.53, f)
+        result.z = mix(result.z, -0.683, f)
+        result.pitch = mix(result.pitch, 0.35, f)
+        result.size = mix(
+          result.size,
+          narrow ? Math.max(10.47, 5.21 / this.surface.env.aspect.value) : 7.805,
+          f,
+        )
+      }
     }
     if (!this.pose) this.pose = result
     for (const k of ['x', 'y', 'z', 'size']) this.pose[k] = damp(this.pose[k], result[k], dt, quiet ? 42 : 16)

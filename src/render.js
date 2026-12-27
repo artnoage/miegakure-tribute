@@ -49,6 +49,8 @@ function lake(env) {
       uniform float dawn;
       uniform float aspect;
       uniform float turn;
+      uniform float ferry;
+      uniform vec2 boat;
       uniform vec3 hare;
       ${common}
       void main(){
@@ -85,13 +87,44 @@ function lake(env) {
         lake+=vec3(.36,.237,.136)*(1.-night)*exp(-sun*4.3);
         float sparkle=smoothstep(.705,.93,.49*ripple+.32*wave+.19*wave2);
         lake+=vec3(1.,.91,.73)*sparkle*(.31+2.*exp(-sun*7.))*(1.-.78*night);
+        if(ferry>.5){
+          // A hanging moon reflected in the ripples. Use screen space for
+          // the distant sky and world space for the luminous current.
+          float tall=1.-smoothstep(.75,1.25,aspect);
+          vec2 center=mix(vec2(.444,.875),vec2(.322,.782),tall);
+          center.y-=.088*(1.-abs(2.*tall-1.));
+          vec2 offset=(uv-center)*vec2(aspect,1.);
+          float stripe=abs(offset.x+(wave-.5)*.045+(ripple-.5)*.077);
+          vec2 moon=(offset+drift*vec2(1.25,.42))*(1.+.47*tall);
+          float rad=length(moon);
+          float glow=exp(-5.4*rad);
+          float upper=smoothstep(.22,1.12,uv.y+.29*(haze-.45));
+          vec3 horizon=mix(vec3(.237,.086,.237),vec3(.047,.105,.281),turn);
+          horizon=mix(horizon,vec3(.061,.237,.297),night*.8);
+          horizon=mix(horizon,vec3(.62,.163,.157),dawn*.63);
+          vec3 deep=mix(vec3(.007,.026,.076),vec3(.01,.085,.116),night);
+          lake=mix(deep,horizon,upper);
+          lake+=vec3(.04,.046,.16)*(.31*mist+.47*foam+wave*.11-0.18);
+          lake+=mix(vec3(.11,.34,.61),vec3(.173,.21,.53),turn)*
+              (.078+.49*foam)*(.28+mist);
+          lake+=vec3(.83,.434,.196)*glow*glow;
+          vec3 disk=mix(vec3(1.,.693,.321),vec3(1.1,.94,.674),.46*haze+.46*mist+.24*ripple);
+          lake=mix(lake,disk,1.-smoothstep(.066,.070,rad));
+          float streak=smoothstep(.54,.91,ripple*.53+wave*.32+wave2*.15);
+          lake+=vec3(1.,.624,.252)*streak*exp(-stripe*14.)*smoothstep(.05,.81,uv.y);
+          lake+=sparkle*vec3(.47,.676,.82)*(.25+.86*glow);
+          float path=abs(p.x+.065*(wave-.5));
+          float edge=1.-smoothstep(5.31,5.51,abs(p.y));
+          lake+=vec3(.014,.19,.228)*exp(-path*1.35)*(.32+.68*mist)*edge;
+          lake+=vec3(.047,.23,.27)*exp(-length(p-boat)*1.32);
+        }
         // A second camera sees the garden from below the water plane.
         vec2 ruv=vec2(1.-uv.x,uv.y)+drift;
         vec4 reflected=texture2D(reflection,ruv);
         float amount=mix(.41,.69,mist);
         lake=lake*(1.-amount*reflected.a)+reflected.rgb*amount;
         lake+=ring*vec3(.71,.61,.27)*pow(max(0.,cos(15.*d+wave)),4.);
-        lake-=.042*dot(uv-.5,uv-.5);
+        lake-=mix(.042,.021,ferry)*dot(uv-.5,uv-.5);
         gl_FragColor=vec4(lake,1.);
         #include <colorspace_fragment>
       }`,
@@ -154,6 +187,8 @@ export function renderer(canvas) {
   const env = {
     hare: { value: new T.Vector3() },
     turn: { value: 0 },
+    ferry: { value: 0 },
+    boat: { value: new T.Vector2() },
     silk: { value: texture() },
     time: { value: 0 },
     reflection: { value: target.texture },
@@ -212,6 +247,18 @@ export function renderer(canvas) {
     sun.color.lerpColors(light, nightLight, night)
     sun.intensity = 2.38 - night * 0.87
     rim.color.copy(temp.setHex(0xfff1d3)).lerp(nightLight, night)
+    if (env.ferry.value) {
+      hemi.color.setHex(0xc0cafa)
+      hemi.groundColor.setHex(0xffad83)
+      hemi.intensity = 1.48
+      sun.color.setHex(0xffdbac)
+      sun.intensity = 2.04
+      rim.color.setHex(0xb6d4ff)
+      rim.intensity = 1.21
+    } else {
+      hemi.groundColor.setHex(0xffd5c6)
+      rim.intensity = 0.86
+    }
     const dh = size * 0.5,
       dw = dh * aspect
     const d = Math.cos(pitch) * 30

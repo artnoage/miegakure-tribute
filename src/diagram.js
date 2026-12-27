@@ -2,7 +2,7 @@ import { grounds, walls } from './world.js'
 
 // A second, flat section, perpendicular to X. The warm line shows the
 // direction of depth in the 3D view. There is no separate map data.
-export function sectionMap(game) {
+export function sectionMap() {
   const button = document.getElementById('compass'),
     panel = document.getElementById('diagram')
   const map = document.getElementById('map'),
@@ -18,7 +18,7 @@ export function sectionMap(game) {
   button.onclick = () => {
     pinned = !pinned
   }
-  function update() {
+  function update(game, ferry, suggest) {
     const { p, amount, turn, cut, held, won } = game
     const inspecting = held && turn?.paused
     const active = !!(pinned || inspecting) && !won
@@ -29,12 +29,29 @@ export function sectionMap(game) {
       previous = ''
     }
     if (!active) return
-    const key = [p.x, p.z, p.w, amount, inspecting, pinned].join('/')
+    const key = [
+      p.x,
+      p.z,
+      p.w,
+      amount,
+      inspecting,
+      pinned,
+      game.busy,
+      game.aboard,
+      game.fish,
+      suggest?.z,
+      suggest?.w,
+    ].join('/')
     if (key === previous) return
     previous = key
     const touch = window.matchMedia('(pointer:coarse)').matches
     const deg = Math.round(amount * 90)
     document.getElementById('mapClose').hidden = !!inspecting
+    ctx.resetTransform()
+    if (ferry) {
+      ferry.update(game, suggest)
+      return
+    }
     note.textContent = inspecting
       ? deg + '°  ·  ' + (touch ? 'Slide to turn' : '←  Explore  →')
       : 'White marks you. Gold shows your slice.'
@@ -95,5 +112,15 @@ export function sectionMap(game) {
     g.fillText('Z', 150, 8)
     g.fillText('W', 0, 160)
   }
-  return { update, close }
+  return {
+    update,
+    close,
+    open() {
+      pinned = true
+    },
+    reset() {
+      close()
+      previous = ''
+    },
+  }
 }

@@ -14,7 +14,7 @@ const ink = 0x233541,
 const groundColors = { green: 0x9ca942, blue: 0x468d91, rose: 0xb89c54 }
 export const accents = { brass, gold, bronze, lacquer, red, ink, jade, tile, stone, ivory }
 
-export function land() {
+export function land(beds = grounds) {
   const m = new Model(),
     rand = random(8647)
   const block = (b, y, h, col, top = col, ext = 0, bev = 0) => {
@@ -31,7 +31,7 @@ export function land() {
       top,
     )
   }
-  for (const b of grounds) {
+  for (const b of beds) {
     const { x1, x2, z1, z2, w1, w2, y, style } = b,
       xc = (x1 + x2) / 2,
       zc = (z1 + z2) / 2,

@@ -4,6 +4,8 @@ import {
   section,
   route,
   start,
+  height,
+  grounds,
   gate,
   links,
   stair,
@@ -26,13 +28,16 @@ export function padAt(p) {
   )
 }
 
-export class Play {
-  constructor(audio) {
+export class Motion {
+  constructor(audio, spawn, beds, top) {
+    this.spawn = spawn
+    this.grounds = beds
+    this.height = top
     this.audio = audio
     this.reset()
   }
   reset() {
-    this.p = { ...start }
+    this.p = { ...this.spawn }
     this.path = []
     this.history = []
     this.axis = 0
@@ -50,11 +55,20 @@ export class Play {
     this.point = null
     this.cut = section(this.p, 0)
   }
+  save() {
+    this.history.push(this.snapshot())
+  }
+  snapshot() {
+    return { p: { ...this.p }, axis: this.axis, turns: this.turns, taken: this.taken, face: this.face }
+  }
+  get busy() {
+    return !!this.turn
+  }
   rotate(hold = false, final = false) {
-    if (this.turn || (this.won && !final)) return
+    if (this.busy || (this.won && !final)) return
     this.path = []
     this.point = null
-    if (!final) this.history.push({ p: { ...this.p }, axis: this.axis, taken: this.taken, face: this.face })
+    if (!final) this.save()
     this.held = hold
     this.turn = { start: this.axis, end: 1 - this.axis, t: 0, finish: final }
     this.audio.turn(!this.axis)
@@ -66,7 +80,7 @@ export class Play {
     t.t = clamp(t.t + delta * (t.end - t.start))
   }
   undo() {
-    if (this.turn || this.won) return
+    if (this.busy || this.won) return
     const saved = this.history.pop()
     if (!saved) return
     Object.assign(this, {
@@ -74,17 +88,97 @@ export class Play {
       path: [],
       point: null,
       amount: saved.axis,
-      turns: this.turns - 1,
+      moving: false,
       cut: section(saved.p, HALF_PI * saved.axis),
       y: saved.p.y + 0.08,
     })
     this.audio.button()
   }
   go(x, u) {
-    if (this.turn || this.won) return false
-    this.path = route(this.p, this.axis, x, u)
+    if (this.busy || this.won) return false
+    this.path = route(this.p, this.axis, x, u, this.height)
     this.point = this.path.at(-1)
     return !!this.point
+  }
+  updateTurn(dt, dx, quick) {
+    const p = this.p
+    const t = this.turn
+    const seconds = quick ? 0.22 : t.finish ? 1.31 : 1.04
+    if (this.held) {
+      if (!t.scrub) t.t = Math.min(0.5, t.t + dt / seconds)
+      if (t.t === 0.5) t.paused = true
+      if (t.paused && dx) this.scrub(dx * dt * 0.69)
+    } else t.t = Math.min(1, t.t + dt / seconds)
+    const before = this.amount
+    this.amount = mix(t.start, t.end, smooth(t.t))
+    if (t.t >= 1 && !this.held) {
+      this.axis = t.end
+      this.amount = this.axis
+      this.turn = null
+      if (!t.finish) {
+        this.turns++
+        this.audio.land(this.axis)
+      }
+    }
+    if (this.amount !== before) this.cut = section(p, this.amount * HALF_PI)
+  }
+  walkFrame(dt, dx, du) {
+    const p = this.p
+    const U = this.axis ? 'w' : 'z'
+    if (dx || du) {
+      this.path = []
+      this.point = null
+      const norm = Math.hypot(dx, du)
+      dx /= norm
+      du /= norm
+    }
+    let remaining = dt * 3.06,
+      covered = 0
+    while (remaining > 1e-6 && (dx || du || this.path.length)) {
+      let a = dx,
+        b = du,
+        d = remaining
+      const next = this.path[0]
+      if (next) {
+        a = next.x - p.x
+        b = next.u - p[U]
+        const length = Math.hypot(a, b)
+        if (length < 0.0001) {
+          this.path.shift()
+          continue
+        }
+        a /= length
+        b /= length
+        d = Math.min(length, remaining)
+      }
+      const advance = walk(p, this.axis, a * d, b * d, this.height)
+      if (advance > 0) {
+        this.face = Math.atan2(a, b)
+        this.moving = true
+        this.distance += advance
+        covered += advance
+      }
+      if (next) {
+        if (advance < 0.00001) {
+          this.path = []
+          this.point = null
+          break
+        }
+        if (Math.hypot(next.x - p.x, next.u - p[U]) < 0.0001) this.path.shift()
+      }
+      remaining -= d
+    }
+    if (!this.path.length) this.point = null
+    if (covered && this.distance > 0.91) {
+      this.audio.step((Math.abs(p.w) > 1.37 && Math.abs(p.w) < 2.73) || (p.y > 0 && p.y < gate.y))
+      this.distance %= 0.91
+    }
+  }
+}
+
+export class Play extends Motion {
+  constructor(audio) {
+    super(audio, start, grounds, height)
   }
   update(dt, dx, du, quick) {
     const p = this.p
@@ -92,75 +186,9 @@ export class Play {
     if (this.won) this.won += dt
     this.moving = false
     if (this.turn) {
-      const t = this.turn
-      const seconds = quick ? 0.22 : t.finish ? 1.31 : 1.04
-      if (this.held) {
-        if (!t.scrub) t.t = Math.min(0.5, t.t + dt / seconds)
-        if (t.t === 0.5) t.paused = true
-        if (t.paused && dx) this.scrub(dx * dt * 0.69)
-      } else t.t = Math.min(1, t.t + dt / seconds)
-      const before = this.amount
-      this.amount = mix(t.start, t.end, smooth(t.t))
-      if (t.t >= 1 && !this.held) {
-        this.axis = t.end
-        this.amount = this.axis
-        this.turn = null
-        if (!t.finish) {
-          this.turns++
-          this.audio.land(this.axis)
-        }
-      }
-      if (this.amount !== before) this.cut = section(p, this.amount * HALF_PI)
+      this.updateTurn(dt, dx, quick)
     } else if (!this.won) {
-      const U = this.axis ? 'w' : 'z'
-      if (dx || du) {
-        this.path = []
-        this.point = null
-        const norm = Math.hypot(dx, du)
-        dx /= norm
-        du /= norm
-      }
-      let remaining = dt * 3.06,
-        covered = 0
-      while (remaining > 1e-6 && (dx || du || this.path.length)) {
-        let a = dx,
-          b = du,
-          d = remaining
-        const next = this.path[0]
-        if (next) {
-          a = next.x - p.x
-          b = next.u - p[U]
-          const length = Math.hypot(a, b)
-          if (length < 0.0001) {
-            this.path.shift()
-            continue
-          }
-          a /= length
-          b /= length
-          d = Math.min(length, remaining)
-        }
-        const advance = walk(p, this.axis, a * d, b * d)
-        if (advance > 0) {
-          this.face = Math.atan2(a, b)
-          this.moving = true
-          this.distance += advance
-          covered += advance
-        }
-        if (next) {
-          if (advance < 0.00001) {
-            this.path = []
-            this.point = null
-            break
-          }
-          if (Math.hypot(next.x - p.x, next.u - p[U]) < 0.0001) this.path.shift()
-        }
-        remaining -= d
-      }
-      if (!this.path.length) this.point = null
-      if (covered && this.distance > 0.91) {
-        this.audio.step((Math.abs(p.w) > 1.37 && Math.abs(p.w) < 2.73) || (p.y > 0 && p.y < gate.y))
-        this.distance %= 0.91
-      }
+      this.walkFrame(dt, dx, du)
       if (!this.taken && takesLight(p)) {
         this.taken = 0.001
         this.audio.acquire()
@@ -180,7 +208,7 @@ export class Play {
       p.x = mix(this.doorway.x, gate.x, f)
       if (!this.axis) p.z = mix(this.doorway.z, gate.z + 1.54, smooth(clamp((this.won - 1.25) / 1.07)))
       p.w = mix(this.doorway.w, 0, f)
-      if (this.turn || this.won < 0.9) this.cut = section(p, this.amount * HALF_PI)
+      if (this.busy || this.won < 0.9) this.cut = section(p, this.amount * HALF_PI)
       this.moving = this.won >= 1.25 && this.won < 2.32
     }
     const pad = padAt(p)

@@ -5,13 +5,19 @@ import { copyFile, cp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
 const serve = process.argv.includes('--serve')
 const out = serve ? '.local/preview' : 'dist'
 await mkdir(out, { recursive: true })
-const music = process.env.GARDEN_AUDIO || '.local/garden.mp3'
-const hasMusic = existsSync(music)
-if (hasMusic) await copyFile(music, out + '/garden.mp3')
-else {
-  await rm(out + '/garden.mp3', { force: true })
-  console.warn('No garden audio source. Effects only.')
+async function score(name, path) {
+  const file = path || '.local/' + name + '.mp3'
+  const target = out + '/' + name + '.mp3'
+  if (existsSync(file)) {
+    await copyFile(file, target)
+    return true
+  }
+  await rm(target, { force: true })
+  console.warn('No ' + name + ' score. Effects only.')
+  return false
 }
+const hasMusic = await score('garden', process.env.GARDEN_AUDIO)
+const ferryMusic = await score('ferry', process.env.FERRY_AUDIO)
 async function files() {
   await cp('static', out, { recursive: true })
   const rays = Array.from(
@@ -40,7 +46,7 @@ async function files() {
 const options = {
   entryPoints: ['src/main.js'],
   outfile: out + '/game.js',
-  define: { __DEV__: String(serve), __SCORE__: String(hasMusic) },
+  define: { __DEV__: String(serve), __SCORE__: String(hasMusic), __FERRY_SCORE__: String(ferryMusic) },
   target: 'es2022',
   bundle: true,
   format: 'esm',

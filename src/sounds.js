@@ -5,9 +5,9 @@ export function sounds() {
     bus,
     filter,
     wind,
-    source,
-    music,
+    ferry = false,
     enabled = true
+  const voices = new Map()
   try {
     enabled = localStorage.getItem('pondMuted') !== 'true'
   } catch {}
@@ -29,21 +29,35 @@ export function sounds() {
     wind = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate)
     const raw = wind.getChannelData(0)
     for (let i = 0; i < raw.length; i++) raw[i] = Math.random() * 2 - 1
-    if (__SCORE__)
-      fetch(new URL('garden.mp3', import.meta.url))
-        .then((r) => r.arrayBuffer())
-        .then((b) => ctx.decodeAudioData(b))
-        .then((buffer) => {
-          source = ctx.createBufferSource()
-          source.buffer = buffer
-          source.loop = true
-          music = ctx.createGain()
-          music.gain.value = 0.54
-          source.connect(music)
-          music.connect(filter)
-          source.start()
-        })
-        .catch(() => {})
+    score(ferry)
+  }
+  function score(moon) {
+    ferry = moon
+    if (!ctx) return
+    filter.frequency.cancelScheduledValues(ctx.currentTime)
+    filter.frequency.setTargetAtTime(14500, ctx.currentTime, 0.12)
+    for (const [id, voice] of voices) {
+      if (voice) voice.gain.setTargetAtTime(id === ferry ? 0.54 : 0, ctx.currentTime, 0.17)
+    }
+    if (voices.has(moon) || !(moon ? __FERRY_SCORE__ : __SCORE__)) return
+    voices.set(moon, null)
+    fetch(new URL(moon ? 'ferry.mp3' : 'garden.mp3', import.meta.url))
+      .then((r) => r.arrayBuffer())
+      .then((b) => ctx.decodeAudioData(b))
+      .then((buffer) => {
+        const source = ctx.createBufferSource()
+        source.buffer = buffer
+        source.loop = true
+        const music = ctx.createGain()
+        music.gain.value = moon === ferry ? 0.54 : 0
+        source.connect(music)
+        music.connect(filter)
+        source.start()
+        voices.set(moon, music)
+      })
+      .catch(() => {
+        voices.delete(moon)
+      })
   }
   function toggle() {
     enabled = !enabled
@@ -117,6 +131,28 @@ export function sounds() {
     chime(1030, 0.073)
     chime(2060, 0.023, 0.18)
   }
+  function sail(duration) {
+    pulse(380, 1680, 0.096, duration + 0.42, 0, 0.24, true, 0.64)
+    pulse(1050, 160, 0.101, duration * 0.8, 0.06, 0.22, true, 0.81)
+    pulse(1450, 208, 0.078, 0.52, duration * 0.8, 0.05, true, 0.8)
+    pulse(185, 102, 0.048, 0.29, duration * 0.94, 0.04)
+  }
+  function bell() {
+    pulse(181, 74, 0.089, 0.51, 0.08, 0.008, true, 0.8)
+    // Paired inharmonic modes of a large cast bell beating as it swings.
+    for (const [freq, amp, decay] of [
+      [138, 0.11, 10],
+      [139.3, 0.048, 9],
+      [326, 0.055, 7.3],
+      [330, 0.022, 6.1],
+      [518, 0.043, 5.2],
+      [867, 0.018, 3.8],
+      [1116, 0.013, 1.8],
+      [1824, 0.006, 0.84],
+    ]) {
+      pulse(freq * 1.005, freq, amp, decay, 0.092, 0.018)
+    }
+  }
   function finish() {
     chime(411, 0.097)
     chime(823, 0.059, 0.19)
@@ -130,6 +166,9 @@ export function sounds() {
   return {
     start,
     toggle,
+    score,
+    sail,
+    bell,
     turn,
     land,
     step,
