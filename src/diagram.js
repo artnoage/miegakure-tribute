@@ -1,4 +1,4 @@
-import { grounds, walls } from './world.js'
+import { walls } from './world.js'
 
 // A second, flat section, perpendicular to X. The warm line shows the
 // direction of depth in the 3D view. There is no separate map data.
@@ -89,8 +89,15 @@ export function sectionMap() {
       stroke(v, -l, v, l, '#c7eadd1c', 1)
       stroke(-l, v, l, v, '#c7eadd1c', 1)
     }
-    const colors = { blue: '#418890', green: '#779646', rose: '#b58342', step: '#d55632', link: '#eaa05d' }
-    for (const a of [...grounds, ...walls]) {
+    const colors = {
+      blue: '#418890',
+      green: '#779646',
+      rose: '#b58342',
+      step: '#d55632',
+      link: '#eaa05d',
+      passage: '#eaa05d',
+    }
+    for (const a of game.layout ? game.grounds : [...game.grounds, ...walls]) {
       if (p.x < a.x1 || p.x > a.x2) continue
       g.fillStyle = colors[a.style] || '#412629'
       g.fillRect(a.z1 * k, a.w1 * k, (a.z2 - a.z1) * k, (a.w2 - a.w1) * k)

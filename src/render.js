@@ -50,6 +50,7 @@ function lake(env) {
       uniform float aspect;
       uniform float turn;
       uniform float ferry;
+      uniform float dusk;
       uniform vec2 boat;
       uniform vec3 hare;
       ${common}
@@ -87,6 +88,21 @@ function lake(env) {
         lake+=vec3(.36,.237,.136)*(1.-night)*exp(-sun*4.3);
         float sparkle=smoothstep(.705,.93,.49*ripple+.32*wave+.19*wave2);
         lake+=vec3(1.,.91,.73)*sparkle*(.31+2.*exp(-sun*7.))*(1.-.78*night);
+        if(dusk>.5){
+          // A band of apricot light reflects beyond the lantern bank.
+          vec3 horizon=mix(vec3(.128,.067,.233), vec3(.064,.12,.246),turn);
+          vec3 inlet=mix(vec3(.01,.057,.091),vec3(.009,.027,.087),turn);
+          float height=smoothstep(.04,1.14,uv.y+.23*(haze-.45));
+          float tint=exp(-abs(uv.x-.683)*4.34);
+          lake=mix(inlet,horizon,height);
+          lake+=tint*vec3(.84,.24,.122)*pow(height,2.38);
+          lake+=mix(vec3(.04,.132,.179),vec3(.012,.178,.254),turn)*
+            (.079+.68*foam)*(.53+mist+.32*wave2);
+          float path=abs((uv.x-.683)*aspect+.038*(wave-.45)+.062*(ripple-.5));
+          float streak=smoothstep(.574,.882,ripple*.53+wave*.32+wave2*.15);
+          lake+=vec3(.96,.447,.136)*streak*exp(-path*9.3)*height;
+          lake+=vec3(.614,.536,.667)*sparkle*(.39+height*.92);
+        }
         if(ferry>.5){
           // A hanging moon reflected in the ripples. Use screen space for
           // the distant sky and world space for the luminous current.
@@ -188,6 +204,7 @@ export function renderer(canvas) {
     hare: { value: new T.Vector3() },
     turn: { value: 0 },
     ferry: { value: 0 },
+    dusk: { value: 0 },
     boat: { value: new T.Vector2() },
     silk: { value: texture() },
     time: { value: 0 },
@@ -247,7 +264,15 @@ export function renderer(canvas) {
     sun.color.lerpColors(light, nightLight, night)
     sun.intensity = 2.38 - night * 0.87
     rim.color.copy(temp.setHex(0xfff1d3)).lerp(nightLight, night)
-    if (env.ferry.value) {
+    if (env.dusk.value) {
+      hemi.color.setHex(0xe4ddff)
+      hemi.groundColor.setHex(0xffc59e)
+      hemi.intensity = 1.282
+      sun.color.setHex(0xffcd95)
+      sun.intensity = 2.141
+      rim.color.setHex(0xffb77e)
+      rim.intensity = 1.38
+    } else if (env.ferry.value) {
       hemi.color.setHex(0xc0cafa)
       hemi.groundColor.setHex(0xffad83)
       hemi.intensity = 1.48

@@ -23,6 +23,10 @@ export class Framing {
       this.defaultAz = this.surface.env.aspect.value < 0.8 ? -0.413 : -0.386
       this.defaultPitch = this.surface.env.aspect.value < 0.8 ? 0.797 : 0.564
     }
+    if (this.lesson) {
+      this.defaultAz = this.lesson.fox ? -0.294 : -0.466
+      this.defaultPitch = this.surface.env.aspect.value < 0.9 ? 0.754 : 0.573
+    }
     this.home()
     this.az = this.targetAz
     this.pitch = this.targetPitch
@@ -71,6 +75,47 @@ export class Framing {
       r = Math.max(r, h + radius)
       b = Math.min(b, v - radius)
       t = Math.max(t, v + radius)
+    }
+    if (this.lesson) {
+      const aspect = this.surface.env.aspect.value,
+        fox = this.lesson.fox
+      const u = axis ? p.w : p.z
+      for (const bed of this.lesson.grounds) {
+        const bounds = span(cut, bed.z1, bed.z2, bed.w1, bed.w2)
+        if (!bounds) continue
+        for (const x of [bed.x1, bed.x2])
+          for (const v of bounds) {
+            include(x, -0.815, v, 0.099)
+            include(x, 0.387, v, 0.082)
+          }
+      }
+      if (axis || Math.abs(p.w) < 1.42) {
+        if (fox) {
+          include(-3.23, 2.964, axis ? -0.19 : -1.18, 0.897)
+          include(3.12, 2.11, axis ? 0 : -1.15, 0.518)
+        } else {
+          include(-2.436, 3.55, axis ? 0 : -1.163, 1.023)
+          if (!axis || Math.abs(p.z + 0.52) < 0.466) include(3.01, 3.223, axis ? 0 : -0.522, 0.126)
+        }
+      }
+      if (!fox && (axis || p.w <= -3.04)) include(1.47, 2.324, axis ? -4.38 : 0, 0.643)
+      include(p.x, 1.414, u, 0.32)
+      const focus = clamp((this.zoom - 1) * 0.92)
+      const height = this.surface.gl.domElement.clientHeight
+      const short = clamp((629 - height) / 334)
+      const tablet = clamp((1210 - height * aspect) / 340)
+      const size = Math.max(
+        (t - b) * (portrait ? 1.812 : 1.335 + short * 0.255 + 0.131 * tablet),
+        ((r - l) * (portrait ? 1.068 : 1.208)) / aspect,
+        6.43 + short * 1.72,
+      )
+      const midX = mix((l + r) * 0.5, p.x * co - u * si, focus)
+      const midV = mix(
+        (b + t) * 0.5 - size * (portrait ? 0.051 : 0.043 + 0.03 * short),
+        cp * 0.629 - sp * (p.x * si + u * co),
+        focus,
+      )
+      return { x: midX * co, z: -midX * si, y: midV / cp, size: size / this.zoom }
     }
     if (this.ferry) {
       // The camera fits the ends of the lake even when an island has left
@@ -169,7 +214,7 @@ export class Framing {
     result.size += Math.sin(Math.PI * amount) * 0.79
     // Within the locked room a steeper look separates the sun from
     // the two floor inlays in screen space.
-    const inner = !this.ferry && inside(p) ? 1 - blend : 0
+    const inner = !this.lesson && !this.ferry && inside(p) ? 1 - blend : 0
     if (inner > 0) {
       result.pitch = mix(
         result.pitch,
@@ -182,7 +227,23 @@ export class Framing {
       result.y = mix(result.y, 1.05, inner)
       result.z = mix(result.z, 0, inner)
     }
-    if (won > 0) {
+    if (won > 0 && this.lesson) {
+      const f = smooth(clamp(won / (quiet ? 0.24 : 1.694)))
+      const aspect = this.surface.env.aspect.value
+      const close = aspect < 0.9,
+        fox = this.lesson.fox
+      const shift = close ? 0 : Math.min(2.224, aspect * 1.021)
+      result.x = mix(result.x, (fox ? 2.283 : 1.436) - shift, f)
+      result.y = mix(result.y, close ? 1.753 : 0.92, f)
+      result.z = mix(result.z, fox ? -0.487 : this.lesson.axis ? -4.016 : 0, f)
+      result.size = mix(
+        result.size,
+        close ? Math.max(6.07, 4.379 / aspect) : Math.max(4.883, 6.692 / aspect),
+        f,
+      )
+      result.pitch = mix(result.pitch, fox ? 0.293 : 0.424, f)
+      result.az = mix(result.az, fox ? -0.218 : -0.167, f)
+    } else if (won > 0) {
       const f = smooth(clamp(won / 2))
       const narrow = this.surface.env.aspect.value < 1
       result.x = mix(result.x, narrow ? 4.44 : 2.96, f)

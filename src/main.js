@@ -15,6 +15,8 @@ import { FerryPlay, crossings, cell, channel, bell } from './ferry.js'
 import { nightGarden } from './night.js'
 import { chart } from './chart.js'
 import { group } from './geometry.js'
+import { Lesson, lessons } from './lessons.js'
+import { trainingGarden } from './training.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = $('garden'),
@@ -31,9 +33,64 @@ const { scene, paint, earth, camera } = surface
 const bunny = hare(scene, paint.clone()),
   framing = new Framing(surface)
 const gardens = new Map()
-function loadGarden(moon) {
+const levelsById = {
+  'first-bloom': {
+    button: 'bloom',
+    title: 'First Bloom',
+    icon: 'lotusIcon',
+    end: 'In bloom',
+    text: 'You found a bridge by turning on a jade disc.',
+    next: 'foxfire',
+    steps: 3,
+  },
+  foxfire: {
+    button: 'fire',
+    title: 'Foxfire',
+    icon: 'foxIcon',
+    end: 'A light for two',
+    text: 'You carried the spark through two turns.',
+    next: 'caged-sun',
+    steps: 5,
+  },
+  'caged-sun': {
+    button: 'first',
+    title: 'The Caged Sun',
+    icon: 'sun',
+    end: 'Dawn returns',
+    text: 'The sun is free.',
+    next: 'moon-ferry',
+  },
+  'moon-ferry': {
+    button: 'second',
+    title: 'The Moon Ferry',
+    icon: 'crescent',
+    end: 'The bell sings',
+    text: 'Two koi, together again.',
+    next: 'caged-sun',
+  },
+}
+const earned = new Set()
+function badge(id) {
+  const label = $(levelsById[id].button).querySelector('small')
+  label.textContent =
+    'Tutorial ' + (id === 'first-bloom' ? '1' : '2') + (earned.has(id) ? '  ·  Complete' : '')
+}
+for (const id of Object.keys(lessons)) {
+  try {
+    if (localStorage.getItem('garden.' + id) === 'complete') earned.add(id)
+  } catch {}
+  badge(id)
+}
+// Pin the default for this page load so Back returns to the garden
+// the player left, even after they have earned a tutorial badge.
+const welcome = Object.keys(lessons).find((id) => !earned.has(id)) ?? 'caged-sun'
+function loadGarden(id) {
   const local = { ...surface, scene: group(scene) }
-  if (moon) return { ...nightGarden(local), game: new FerryPlay(audio), root: local.scene }
+  if (Object.hasOwn(lessons, id)) {
+    const game = new Lesson(audio, id)
+    return { game, root: local.scene, ...trainingGarden(local, game) }
+  }
+  if (id === 'moon-ferry') return { ...nightGarden(local), game: new FerryPlay(audio), root: local.scene }
   const models = [land(), pathStones(), aviary(), moonGate(), stairRails()].map((m) =>
     sliced(local.scene, m, earth),
   )
@@ -44,6 +101,8 @@ function loadGarden(moon) {
   return { game: new Play(audio), root: local.scene, models, grove, spark, water, wind }
 }
 let game,
+  level,
+  lesson,
   garden,
   moon,
   suggest,
@@ -78,44 +137,56 @@ function levels(open) {
   $('levelList').hidden = !open
   $('levels').setAttribute('aria-expanded', String(open))
 }
-function choose(next) {
+function choose(id) {
   levels(false)
-  if (moon === next) return
-  location.hash = next ? 'moon-ferry' : 'caged-sun'
+  if (level === id) return
+  location.hash = id
 }
 function select() {
+  const hash = location.hash.slice(1)
+  const id = Object.hasOwn(levelsById, hash) ? hash : welcome
+  if (level === id) return
   if (game) blur()
   document.activeElement?.blur()
-  const next = location.hash === '#moon-ferry'
-  if (moon === next) return
-  moon = next
+  level = id
+  moon = id === 'moon-ferry'
+  lesson = Object.hasOwn(lessons, id)
   if (garden) garden.root.visible = false
-  if (!gardens.has(moon)) gardens.set(moon, loadGarden(moon))
-  garden = gardens.get(moon)
+  if (!gardens.has(id)) gardens.set(id, loadGarden(id))
+  garden = gardens.get(id)
   garden.root.visible = true
   game = garden.game
+  if (lesson && game.won) game.reset()
   surface.env.ferry.value = Number(moon)
-  audio.score(moon)
+  surface.env.dusk.value = Number(!!game.fox)
+  audio.score(moon || !!game.fox)
   framing.ferry = moon ? game : null
+  framing.lesson = lesson ? game : null
   framing.format()
   document.body.classList.toggle('moon', moon)
+  document.body.classList.toggle('lesson', lesson)
+  document.body.classList.toggle('foxfire', !!game.fox)
   document.body.classList.remove('lit', 'won', 'inside')
-  const title = moon ? 'The Moon Ferry' : 'The Caged Sun'
+  const { title, icon, end, text, next, steps } = levelsById[id]
+  $('lessonLabel').hidden = $('lessonCue').hidden = !lesson
+  if (lesson) {
+    $('lessonCount').textContent = 'Tutorial ' + (game.fox ? '2' : '1') + ' of 2'
+    $('progress').replaceChildren(...Array.from({ length: steps }, () => document.createElement('i')))
+  }
   $('title').textContent = title
-  document.title = moon ? title + ' · The Caged Sun' : title
+  document.title = id === 'caged-sun' ? title : title + ' · The Caged Sun'
   canvas.setAttribute(
     'aria-label',
     title +
       '. Walk with WASD, arrows or a tap. Tap Space to change the fourth dimension.' +
       (moon ? ' Select glowing stops to sail.' : ''),
   )
-  $('goalIcon').setAttribute('href', moon ? '#crescent' : '#sun')
-  $('first').setAttribute('aria-current', String(!moon))
-  $('second').setAttribute('aria-current', String(moon))
-  $('endIcon').setAttribute('href', moon ? '#crescent' : '#sun')
-  $('endTitle').textContent = moon ? 'The bell sings' : 'Dawn returns'
-  $('endText').textContent = moon ? 'Two koi, together again.' : 'The sun is free.'
-  $('nextLabel').textContent = moon ? 'The Caged Sun' : 'The Moon Ferry'
+  for (const name of ['goalIcon', 'endIcon']) $(name).setAttribute('href', '#' + icon)
+  for (const [key, value] of Object.entries(levelsById))
+    $(value.button).setAttribute('aria-current', String(key === id))
+  $('endTitle').textContent = end
+  $('endText').textContent = text
+  $('nextLabel').textContent = levelsById[next].title
   $('undoLabel').textContent = moon ? 'Undo move' : 'Undo turn'
   $('undo').title = moon ? 'Undo the last move (Z)' : 'Undo the last turn (Z)'
   $('map').setAttribute(
@@ -194,6 +265,7 @@ function rotate(hold = false) {
   stopPreview()
   hint(false)
   levels(false)
+  if (lesson) $('toast').classList.remove('show')
   game.rotate(hold)
 }
 function updateButtons() {
@@ -224,13 +296,14 @@ document.addEventListener('fullscreenchange', updateButtons)
 updateButtons()
 for (const [id, action] of Object.entries({
   levels: () => levels($('levelList').hidden),
-  first: () => choose(false),
-  second: () => choose(true),
+  ...Object.fromEntries(Object.entries(levelsById).map(([key, { button }]) => [button, () => choose(key)])),
+  skip: () => choose('caged-sun'),
   guideLink: () => hint(true, false, true),
   next: () => {
-    const other = gardens.get(!moon)
+    const next = levelsById[level].next
+    const other = gardens.get(next)
     if (other?.game.won) other.game.reset()
-    choose(!moon)
+    choose(next)
   },
   sound: () => {
     audio.toggle()
@@ -351,7 +424,10 @@ function target(X, Y) {
     const [a, b] = pixel(x, y, z)
     return Math.hypot(X - a, Y - b) < Math.max(scale * rad, 18)
   }
-  if (moon) {
+  if (lesson) {
+    const hit = garden.hit(close)
+    if (hit) return hit
+  } else if (moon) {
     const u = game.position[channel(axis)]
     if (
       !game.aboard &&
@@ -486,6 +562,7 @@ canvas.addEventListener('pointercancel', offPointer)
 canvas.addEventListener('pointerup', (e) => {
   if (pointerDown && !dragged && !game.busy && !game.won) {
     const dest = target(e.clientX, e.clientY)
+    if (lesson) $('toast').classList.remove('show')
     if (dest && !game.go(...dest)) {
       const range = Math.hypot(game.p.x - dest[0], game.p[game.axis ? 'w' : 'z'] - dest[1])
       if (range > 0.65)
@@ -496,7 +573,13 @@ canvas.addEventListener('pointerup', (e) => {
               : !game.pierInView
                 ? 'Turn in 4D to find the pier again.'
                 : 'Select the paper boat to board.'
-            : 'No path in this slice.',
+            : lesson
+              ? game.fox && !game.taken
+                ? 'Pick up the golden spark first.'
+                : game.cue.turn
+                  ? 'Try Turn in 4D from here.'
+                  : 'Follow the gold ring.'
+              : 'No path in this slice.',
         )
     }
   }
@@ -544,6 +627,39 @@ function compass(view) {
   line('Z', -si, sp * co, clamp(1 - 2 * game.amount))
   line('W', -si, sp * co, clamp(2 * game.amount - 1))
 }
+let controlMode = matchMedia('(pointer:coarse)').matches ? 'touch' : 'mouse'
+window.addEventListener('pointerdown', (e) => (controlMode = e.pointerType))
+window.addEventListener('keydown', (e) => {
+  if (moveCodes.has(e.code) || e.code === 'Space') controlMode = 'keys'
+})
+function lessonPrompt() {
+  const cue = game.cue
+  if (game.turn?.paused && game.held) return 'Release to finish the turn.'
+  if (game.turn) return 'You stay put. The garden turns.'
+  if (cue.turn) {
+    const turn =
+      controlMode === 'keys' ? 'Press Space' : controlMode === 'touch' ? 'Tap Turn in 4D' : 'Turn in 4D'
+    return cue.text.replace(/^Turn (back )?to /, turn + ' to ')
+  }
+  if (game.point) {
+    if (cue.step === 2) return game.fox ? 'The spark is coming with you.' : 'You found the bridge!'
+    if (cue.step === 0) return 'The white hare is you.'
+  }
+  const action = controlMode === 'touch' ? 'Tap' : controlMode === 'keys' ? 'Walk to' : 'Click'
+  const extra =
+    controlMode === 'keys'
+      ? ''
+      : cue.object === 'glowing disc'
+        ? ' to walk there'
+        : cue.object === 'far disc'
+          ? ' to cross'
+          : cue.object === 'golden spark'
+            ? ' to collect it'
+            : cue.object === 'pink bud'
+              ? ' to cross'
+              : ''
+  return action + ' the ' + cue.object + extra + '.'
+}
 function updateUI(view) {
   compass(view)
   if (moon && game.aboard !== wasAboard) {
@@ -560,21 +676,37 @@ function updateUI(view) {
   $('turn').classList.toggle('active', !!game.turn)
   $('turn').classList.toggle(
     'aligned',
-    moon ? game.aboard && !game.busy && !game.sails && !game.axis : !!padAt(game.p),
+    lesson
+      ? !!game.cue.turn && !game.busy
+      : moon
+        ? game.aboard && !game.busy && !game.sails && !game.axis
+        : !!padAt(game.p),
   )
   $('turn').querySelector('svg').style.transform = 'rotate(' + game.amount * 90 + 'deg)'
   for (const [el, k] of keycaps) el.classList.toggle('on', keys.has(k))
   if (time > toastUntil) $('toast').classList.remove('show')
   document.body.classList.toggle(
     'inside',
-    !moon && ((inside(game.p) && game.amount < 0.65) || framing.zoom > 1.17),
+    !moon && !lesson && ((inside(game.p) && game.amount < 0.65) || framing.zoom > 1.17),
   )
-  document.body.classList.toggle('night', moon || (game.p.w < -2.72 && game.amount < 0.45))
-  const state = [game.aboard, game.fish, game.side, game.pierInView, !!game.taken].join('/')
+  document.body.classList.toggle(
+    'night',
+    !!game.fox || moon || (!lesson && game.p.w < -2.72 && game.amount < 0.45),
+  )
+  const state = lesson
+    ? lessonPrompt()
+    : [game.aboard, game.fish, game.side, game.pierInView, !!game.taken].join('/')
   if (lastObjective !== state) {
     lastObjective = state
     let goal
-    if (moon) {
+    if (lesson) {
+      goal = game.fox ? 'Light the fox’s lantern.' : 'Wake the sleeping lotus.'
+      $('instruction').textContent = state
+      for (const [i, dot] of Array.from($('progress').children).entries()) {
+        dot.classList.toggle('done', i < game.cue.step)
+        dot.classList.toggle('now', i === game.cue.step)
+      }
+    } else if (moon) {
       goal =
         game.fish === 3
           ? game.side === 1
@@ -609,6 +741,13 @@ function updateUI(view) {
   }
   if (!wasWon && game.won) {
     wasWon = true
+    if (lesson) {
+      earned.add(level)
+      badge(level)
+      try {
+        localStorage.setItem('garden.' + level, 'complete')
+      } catch {}
+    }
     levels(false)
     hint(false)
     $('toast').classList.remove('show')
@@ -616,7 +755,7 @@ function updateUI(view) {
     framing.home()
     blur()
   }
-  if (game.won > 2.4 && $('complete').hidden) {
+  if (game.won > (lesson ? 1.898 : 2.4) && $('complete').hidden) {
     $('complete').hidden = false
     $(moon ? 'again' : 'next').focus({ preventScroll: true })
   }
@@ -633,7 +772,7 @@ function step(now) {
   game.update(dt, game.turn ? key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') : dx, du, motion.matches)
   const { p, cut, amount, taken, won } = game
   const view = framing.frame(p, dt, amount, won, motion.matches)
-  if (!moon && lastCut !== cut) {
+  if (!moon && !lesson && lastCut !== cut) {
     const { models, grove } = garden
     for (const obj of models) obj.update(cut)
     grove.update(cut)
@@ -647,9 +786,12 @@ function step(now) {
     time,
     game.face,
     game.moving ? 1 : 0,
-    smooth(clamp((won - 2.27) * 3)) * smooth(clamp(4.5 - won)),
+    lesson
+      ? smooth(clamp((won - 0.803) * 3)) * smooth(clamp(3.47 - won))
+      : smooth(clamp((won - 2.27) * 3)) * smooth(clamp(4.5 - won)),
   )
-  if (moon) garden.update(game, time, suggest, view.az)
+  if (lesson) garden.update(time, view)
+  else if (moon) garden.update(game, time, suggest, view.az)
   else garden.spark.update(p, cut, time, taken, won, view, game.y)
   pointer.visible = !!game.point
   if (preview.visible) {
@@ -663,11 +805,12 @@ function step(now) {
     pointer.scale.setScalar(1 + 0.12 * Math.sin(time * 8))
   }
   updateUI(view)
-  if (!moon) {
+  if (!moon && !lesson) {
     garden.water.update(time, cut, won)
     garden.wind.update(time, cut, won)
   }
-  surface.draw(view, time, clamp(-p.w / 4) * (1 - cut.s * 0.79), clamp(p.w / 4) * (1 - cut.s * 0.79))
+  if (lesson) surface.draw(view, time, game.fox ? 0.92 : 0, game.fox ? 0.406 : 0.122)
+  else surface.draw(view, time, clamp(-p.w / 4) * (1 - cut.s * 0.79), clamp(p.w / 4) * (1 - cut.s * 0.79))
   if (!ready) {
     ready = true
     $('loading').classList.add('ready')

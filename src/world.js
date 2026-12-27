@@ -196,7 +196,7 @@ export function route(p, axis, targetX, targetU, at = height) {
   const source = { x: p.x, u: p[u] },
     goal = { x: targetX, u: targetU }
   function clear(a, b) {
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.u - a.u) / 0.03))
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.u - a.u) / 0.018))
     let prev = top(a.x, a.u)
     for (let i = 1; i <= n; i++) {
       const y = top(mix(a.x, b.x, i / n), mix(a.u, b.u, i / n))
@@ -235,6 +235,9 @@ export function route(p, axis, targetX, targetU, at = height) {
         const d = delta > 0 ? width : -width
         if (!valid(i + d) || !valid(j - d)) continue
       }
+      // Two grid points can straddle the very edge of a round post.
+      // Test the intervening segment before merging collinear steps.
+      if (!clear({ x: X(i), u: U(i) }, { x: X(j), u: U(j) })) continue
       prev[j] = i
       queue[last++] = j
       const cost = dist(j)

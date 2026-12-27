@@ -79,7 +79,7 @@ export function ring(parent, r, width, col, opacity = 1) {
   return mesh
 }
 const { tile, brass, gold, jade, ink, ivory } = accents
-function landing(screen, l, w) {
+export function landing(screen, l, w) {
   const g = group(screen.scene, l.x, l.y, 0),
     m = new Model(),
     trim = new Model()

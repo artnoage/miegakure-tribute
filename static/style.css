@@ -1109,3 +1109,303 @@ body.moon {
     padding-top: 4.08vh;
   }
 }
+
+/* The lessons keep a single action in view. */
+#lessonLabel,
+#skip,
+#progress,
+#lessonCue {
+  display: flex;
+  align-items: center;
+}
+#lessonLabel {
+  gap: 1.04em;
+  margin-bottom: 0.29em;
+}
+#lessonCount {
+  text-transform: uppercase;
+  font-size: 0.794em;
+  letter-spacing: 0.168em;
+  font-weight: 650;
+}
+#skip {
+  pointer-events: auto;
+  font-size: 0.92em;
+  padding: 0.42em 0.36em;
+  gap: 0.35em;
+  margin-block: -0.42em;
+  border-radius: 1em;
+  font-weight: 485;
+  text-shadow: inherit;
+}
+#skip svg {
+  width: 1.05em;
+  height: 1.05em;
+}
+#skip:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+#lessonCue {
+  position: fixed;
+  z-index: 1;
+  bottom: calc(var(--edge) + 4.81em);
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  gap: 0.983em;
+  width: max-content;
+  max-width: 95vw;
+  font-size: clamp(16px, 1.27vw, 24px);
+  font-weight: 530;
+  letter-spacing: 0.002em;
+  background: #fff8e9f2;
+  color: #193a3c;
+  box-shadow:
+    0 6px 21px #0e373b29,
+    0 1px 5px #1c303724;
+  border: 1px solid #fff9db;
+  padding: 0.652em 1.229em;
+  border-radius: 3em;
+}
+#progress {
+  gap: 0.39em;
+}
+#progress i {
+  width: 0.394em;
+  height: 0.394em;
+  border-radius: 50%;
+  background: #c5c6ab;
+  transition:
+    transform 0.32s ease,
+    background 0.32s ease;
+}
+#progress .done {
+  background: #198779;
+}
+#progress .now {
+  transform: rotate(45deg) scale(1.194);
+  border-radius: 0.059em;
+  background: #d77719;
+  box-shadow: 0 0 0.36em #fdbd4a9e;
+}
+body.lesson #compass,
+body.won #lessonCue,
+body.lesson #help:not([hidden]) ~ #lessonCue,
+body.lesson #levelList:not([hidden]) ~ #lessonCue,
+body.lesson #toast.show ~ #lessonCue {
+  display: none;
+}
+body.lesson #turn.aligned {
+  background: #174c49;
+  box-shadow:
+    0 2px 6px #15343387,
+    0 0 0 2px #ffc044,
+    0 0 24px #fff3a198;
+}
+body.lesson #turn.aligned::after {
+  content: '';
+  position: absolute;
+  inset: -0.32em;
+  border: 2px solid #fff4ad;
+  border-radius: 3em;
+  pointer-events: none;
+  animation: pulse 1.62s ease-out infinite;
+}
+@keyframes pulse {
+  0% {
+    opacity: 1;
+    transform: scale(0.977);
+  }
+  86%,
+  100% {
+    opacity: 0;
+    transform: scale(1.12, 1.39);
+  }
+}
+.foxfire header,
+.foxfire #complete {
+  color: var(--paper);
+  text-shadow: 0 2px 5px #16254a98;
+}
+.foxfire .goal svg,
+.foxfire #turn svg,
+.foxfire .victory .sun {
+  color: var(--gold);
+}
+.foxfire #complete {
+  background: linear-gradient(90deg, #151733f2, #17253bc9 26%, #20274283 38%, transparent 57%);
+}
+.foxfire .victory {
+  filter: drop-shadow(0 1px 7px #24163746);
+}
+.foxfire #next {
+  background: var(--paper);
+  color: #163d42;
+}
+.foxfire #next svg {
+  color: #92591c;
+}
+.foxfire #lessonCue {
+  background: #102e41e6;
+  border-color: #ffc260a6;
+  color: var(--paper);
+}
+.foxfire #progress i {
+  background: #708083;
+}
+.foxfire #progress .done {
+  background: #92efda;
+}
+.foxfire #progress .now {
+  background: var(--gold);
+}
+#levelList {
+  overflow: auto;
+  max-height: calc(100dvh - var(--edge) - var(--circle) - 2em);
+}
+@media (max-aspect-ratio: 9/10) {
+  #levelList {
+    max-height: calc(100dvh - var(--edge) - var(--circle) - 8em);
+  }
+  #lessonCue {
+    bottom: calc(var(--edge) + 10.321em);
+    font-size: clamp(14px, 3.737vw, 17px);
+    padding: 0.735em 1.063em;
+    gap: 0.821em;
+  }
+  .lesson nav {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+  }
+  .lesson #complete {
+    padding-top: 6.23vh;
+  }
+  .foxfire #complete {
+    background: linear-gradient(#121731f5, #202247b3 27%, transparent 55%);
+  }
+  .lesson .victory p {
+    font-size: 1.079em;
+  }
+  .lesson .victory h2 {
+    font-size: clamp(37px, 9vw, 54px);
+  }
+}
+@media (max-height: 680px) and (max-aspect-ratio: 9/10) {
+  #lessonCue {
+    bottom: calc(var(--edge) + 8.53em);
+    font-size: 14px;
+  }
+  .lesson .victory .sun {
+    display: none;
+  }
+  .lesson .victory p {
+    margin: 0.32em 0 0.67em;
+  }
+}
+@media (max-width: 367px) {
+  #lessonCue {
+    font-size: 13px;
+    gap: 0.754em;
+  }
+  .lesson nav {
+    gap: 0.47em;
+  }
+}
+@media (max-height: 550px) {
+  #lessonCue {
+    font-size: 14px;
+    bottom: calc(var(--edge) + 4.297em);
+    padding: 0.49em 0.93em;
+  }
+  #levelList button {
+    padding-block: 0.436em;
+  }
+  .lesson .victory h2 {
+    font-size: clamp(34px, 4.4vw, 47px);
+  }
+  .lesson .victory p {
+    font-size: 1.079em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.lesson #turn.aligned::after {
+    animation: none;
+  }
+}
+
+body.lesson #toast {
+  font-size: clamp(14px, 1.14vw, 19px);
+  max-width: 94vw;
+  text-align: center;
+}
+#instruction {
+  white-space: normal;
+  text-align: center;
+  line-height: 1.28;
+}
+.lesson .victory p {
+  max-width: min(18em, 38vw);
+  margin-inline: auto;
+  text-wrap: balance;
+}
+@media (max-aspect-ratio: 9/10) {
+  .lesson .victory p {
+    max-width: min(19em, 86vw);
+  }
+  .lesson #toast {
+    bottom: calc(var(--edge) + 10.321em);
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-width: 820px) {
+  .lesson .victory {
+    max-width: 38vw;
+  }
+  .lesson #complete {
+    padding-left: 4vw;
+  }
+  .lesson .victory h2 {
+    font-size: clamp(28px, 5.25vw, 42px);
+  }
+  .lesson .victory p {
+    font-size: 1.045em;
+  }
+  .lesson .victory #next {
+    font-size: 0.995em;
+    padding: 0.871em 1.21em;
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-width: 680px) {
+  .lesson #skip {
+    font-size: 0.86em;
+  }
+  .lesson #lessonLabel {
+    gap: 0.49em;
+  }
+  .lesson .goal {
+    margin-top: 0.337em;
+    font-size: 0.941em;
+  }
+  .lesson header {
+    left: 2.783vw;
+  }
+  .lesson nav {
+    right: 2.783vw;
+    gap: 0.45em;
+  }
+}
+@media (max-height: 368px) {
+  .lesson .victory .sun {
+    margin-bottom: 0.24em;
+    width: 2.54em;
+    height: 2.54em;
+  }
+  .lesson .victory p {
+    margin-block: 0.347em 0.959em;
+  }
+  #lessonCue {
+    font-size: 13px;
+    bottom: calc(var(--edge) + 4.261em);
+  }
+}
