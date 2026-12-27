@@ -1,0 +1,8 @@
+node_modules/
+dist/
+AGENTS.md
+CLAUDE.md
+communication.md
+*.log
+.env*
+.local/
