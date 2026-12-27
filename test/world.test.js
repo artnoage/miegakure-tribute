@@ -77,3 +77,39 @@ test('round accents follow the oblique cut',()=>{
     }
   }
 })
+
+import {Play} from '../src/play.js'
+const silent=new Proxy({},{get:()=>()=>{}})
+test('turn, peek, undo and reset leave the original state recoverable',()=>{
+  const game=new Play(silent)
+  game.rotate(true)
+  game.update(1,1,1)
+  assert.equal(game.amount,.5)
+  assert.deepEqual(game.p,start)
+  game.held=false
+  game.update(1,0,0)
+  game.update(.04,0,-1)
+  assert.ok(game.p.w<0)
+  game.undo()
+  assert.deepEqual(game.p,start)
+  assert.equal(game.amount,0)
+  assert.equal(game.turns,0)
+  game.update(.04,-1,1)
+  game.reset()
+  assert.deepEqual(JSON.parse(JSON.stringify(game)),JSON.parse(JSON.stringify(new Play(silent))))
+})
+test('real-time walking, pickup and final turn work at multiple frame rates',()=>{
+  for (const frames of [20,30,60,144]){
+    const game=new Play(silent)
+    const advance=()=>{for(let i=0;i<frames*3;i++)game.update(1/frames,0,0)}
+    for (const [x,u] of [[-3.68,-4],[0,-.75],[0,0],[0,.75],[0,4],[4.54,-.83],[4.54,0]]) {
+      game.rotate()
+      advance()
+      assert.equal(game.go(x,u),true)
+      advance()
+    }
+    assert.ok(game.won && game.taken && !game.turn)
+    assert.equal(game.turns,7)
+    assert.equal(game.axis,0)
+  }
+})

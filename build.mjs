@@ -1,10 +1,16 @@
 import { build, context } from 'esbuild'
+import { homedir } from 'node:os'
 import { copyFile, cp, mkdir, writeFile, readFile } from 'node:fs/promises'
 
 const serve = process.argv.includes('--serve')
 await mkdir('dist', { recursive: true })
 async function files() {
   await cp('static', 'dist', { recursive: true })
+  const music = process.env.GARDEN_AUDIO || homedir() + '/OneDrive/projects/miegakur/audio/garden.mp3'
+  await copyFile(music, 'dist/garden.mp3').catch(e=>{
+    if(e.code!=='ENOENT')throw e
+    console.warn('No garden audio source. Effects only.')
+  })
   const fonts = ['@fontsource/cormorant-garamond', '@fontsource-variable/outfit']
   await copyFile('node_modules/'+fonts[0]+'/files/cormorant-garamond-latin-600-normal.woff2', 'dist/display.woff2')
   await copyFile('node_modules/'+fonts[1]+'/files/outfit-latin-wght-normal.woff2', 'dist/ui.woff2')
@@ -13,7 +19,7 @@ async function files() {
 }
 const options = {
   entryPoints: ['src/main.js'], outfile: 'dist/game.js',
-  target:'es2022', bundle:true, format:'esm', minify:!serve,
+  define:{__DEV__:String(serve)}, target:'es2022', bundle:true, format:'esm', minify:!serve,
   logLevel:'info', legalComments:'inline',
 }
 await files()

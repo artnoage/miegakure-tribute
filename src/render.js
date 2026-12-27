@@ -1,0 +1,219 @@
+import * as T from 'three'
+import { clamp, mix } from './world.js'
+import { random } from './geometry.js'
+
+export const waterY=-.895
+const common=`
+  uniform sampler2D silk;
+  float noise(vec2 p) {return texture2D(silk,p/256.).r;}
+  float clouds(vec2 p) {
+    mat2 rot=mat2(1.7,-1.47,1.47,1.7);
+    float n=.5*noise(p);
+    p=rot*p; n+=.25*noise(p);
+    p=rot*p; n+=.12*noise(p);
+    p=rot*p; n+=.07*noise(p);
+    p=rot*p; n+=.04*noise(p);
+    return n;
+  }
+`
+function texture(){
+  const data = new Uint8Array(256*256)
+  const rand=random(8244)
+  for(let i=0;i<data.length;i++)data[i]=rand()*256
+  const tex=new T.DataTexture(data,256,256,T.RedFormat)
+  tex.magFilter=tex.minFilter=T.LinearFilter
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.needsUpdate=true
+  return tex
+}
+
+function lake(env) {
+  const geo=new T.PlaneGeometry(150,150)
+  geo.rotateX(-Math.PI/2)
+  const shader=new T.ShaderMaterial({
+    uniforms:env,
+    vertexShader:`
+      varying vec3 vWorld;
+      varying vec2 vScreen;
+      void main(){
+        vWorld=(modelMatrix*vec4(position,1.)).xyz;
+        gl_Position=projectionMatrix*viewMatrix*vec4(vWorld,1.);
+        vScreen=gl_Position.xy*.5+.5;
+      }`,
+    fragmentShader:`
+      varying vec2 vScreen;
+      varying vec3 vWorld;
+      uniform sampler2D reflection;
+      uniform float time;
+      uniform float night;
+      uniform float dawn;
+      uniform float aspect;
+      ${common}
+      void main(){
+        vec2 uv=vScreen;
+        vec2 p=vWorld.xz;
+        vec2 s=vec2(uv.x*aspect,uv.y);
+        float t=time*.36;
+        float mist=clouds(p*.41+vec2(.09*t,.024*t));
+        float haze=clouds(vec2(p.x*.15,p.y*.16)-vec2(.13*t,.003*t));
+        float ripple=noise(s*vec2(32.,288.)+vec2(t,-2.*t)+noise(p*1.6));
+        float wave=noise(s*vec2(17.,120.)+vec2(t,t));
+        float wave2=noise(s*vec2(10.,75.)+vec2(-1.6*t,t*.7)-ripple*.29);
+        vec2 drift=(vec2(wave, ripple*.52+wave2*.48)-.5)*vec2(.008,.04);
+        vec2 base=s*(.87+.03*haze);
+        float vapor=clouds(base*vec2(4.,8.)+vec2(0.,-.13*t)+drift*4.);
+        float foam=smoothstep(.43,.85,vapor*.8+.2*mist);
+        float sky=clamp(uv.y*.87-.07+haze*.46+(wave2-.5)*.032,0.,1.);
+        vec3 low=mix(vec3(.073,.406,.441),vec3(.39,.47,.44),dawn);
+        vec3 high=mix(vec3(1.,.865,.601),vec3(1.,.66,.47),dawn);
+        low=mix(low,vec3(.018,.085,.16),night);
+        high=mix(high,vec3(.25,.55,.68),night);
+        vec3 lake=mix(low,high,sky);
+        lake=mix(lake,vec3(.135,.594,.567)*(1.-.73*night),.54*(1.-abs(uv.y-.34)*2.)*(1.-dawn*.6));
+        lake=mix(lake,mix(vec3(.99,.994,.88),vec3(.295,.605,.765),night),min(.68,foam*.93)+.087*mist);
+        lake*=.9+.14*haze+.043*ripple+.049*wave;
+        float sun=length(vec2((uv.x-.687)*aspect,(uv.y-.9)*.53));
+        lake+=vec3(.36,.237,.136)*(1.-night)*exp(-sun*4.3);
+        float sparkle=smoothstep(.705,.93,.49*ripple+.32*wave+.19*wave2);
+        lake+=vec3(1.,.91,.73)*sparkle*(.31+2.*exp(-sun*7.))*(1.-.78*night);
+        // A second camera sees the garden from below the water plane.
+        vec2 ruv=vec2(1.-uv.x,uv.y)+drift;
+        vec4 reflected=texture2D(reflection,ruv);
+        float amount=mix(.41,.69,mist);
+        lake=lake*(1.-amount*reflected.a)+reflected.rgb*amount;
+        lake-=.042*dot(uv-.5,uv-.5);
+        gl_FragColor=vec4(lake,1.);
+        #include <colorspace_fragment>
+      }`
+  })
+  const mesh=new T.Mesh(geo,shader)
+  mesh.position.y=waterY
+  mesh.receiveShadow=false
+  return mesh
+}
+
+// A subtle mottled color on each facet keeps large cut surfaces legible.
+// The pixels of the lake, moss and stone share the same noise field.
+function painted(env){
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,flatShading:true})
+  mat.onBeforeCompile=shader=>{
+    shader.uniforms.silk=env.silk
+    shader.vertexShader='varying vec3 worldPos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+      worldPos = (modelMatrix*vec4(transformed,1.)).xyz;
+      #include <project_vertex>`)
+    shader.fragmentShader=common+'\nvarying vec3 worldPos;\n'+shader.fragmentShader
+      .replace('#include <color_fragment>',`
+        #include <color_fragment>
+        vec2 p = worldPos.xz + worldPos.y*vec2(.83,1.42);
+        float n=noise(p*67.);
+        float f=clouds(p*2.7);
+        float grain=noise(p*183.);
+        float m=smoothstep(.03,.25,diffuseColor.g - diffuseColor.b*1.1);
+        diffuseColor.rgb *= 1.+(.5-f)*(.39+m*.41)+(n-.5)*(.15+m*.15)+(grain-.5)*.08;
+        diffuseColor.rgb *= mix(.47,1.,smoothstep(-.86,-.11,worldPos.y));
+        diffuseColor.rgb+=vec3(.011,.013,.012);
+      `)
+  }
+  return mat
+}
+
+export function renderer(canvas){
+  const gl = new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+  gl.shadowMap.enabled=true
+  gl.shadowMap.type=T.PCFShadowMap
+  gl.shadowMap.autoUpdate=false
+  const scene=new T.Scene()
+  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,95)
+  const mirror=camera.clone()
+  const target=new T.WebGLRenderTarget(1,1)
+  const env={hare:{value:new T.Vector3()},silk:{value:texture()},time:{value:0},reflection:{value:target.texture},
+    aspect:{value:1},night:{value:0},dawn:{value:0}}
+  const lakeMesh=lake(env)
+  scene.add(lakeMesh)
+  const earth=painted(env)
+  const paint=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})
+  ;[earth,paint].forEach(m=>cutaway(m,env))
+  const lit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+  const hemi=new T.HemisphereLight(0xfff5ec,0xffd5c6,1.46)
+  const sun=new T.DirectionalLight(0xffedc9,2.38)
+  sun.position.set(-5.3,8,-3.8)
+  sun.castShadow=true
+  sun.shadow.mapSize.set(2048,2048)
+  Object.assign(sun.shadow.camera,{left:-8,right:8,top:8,bottom:-8,near:.1,far:30})
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.radius=3
+  sun.shadow.bias=-.00043
+  const rim=new T.DirectionalLight(0xfff5da,.86)
+  rim.position.set(1,4,-5.5)
+  scene.add(hemi,sun,rim)
+  const temp=new T.Color(),light=new T.Color(0xffedc9),sky=new T.Color(0xfff5ec)
+  const nightLight=new T.Color(0x9fe5ff),nightSky=new T.Color(0x9fbeec)
+  const focus=new T.Vector3(),clip=[new T.Plane(new T.Vector3(0,1,0),-waterY)]
+  mirror.up.set(0,-1,0)
+  function resize() {
+    const w=canvas.clientWidth,h=canvas.clientHeight,ratio=Math.min(2,window.devicePixelRatio,Math.sqrt(4.5e6/(w*h)))
+    env.aspect.value=w/h
+    gl.setPixelRatio(ratio)
+    gl.setSize(w,h,false)
+    const p=Math.min(1,ratio,.56*ratio,1200/w)
+    target.setSize(Math.ceil(w*p),Math.ceil(h*p))
+  }
+  resize()
+  window.addEventListener('resize',resize)
+  function draw(view,time,night=0,dawn=0){
+    const {x,y,z,az,pitch,size}=view
+    const aspect=env.aspect.value
+    env.time.value=time
+    env.night.value=night;env.dawn.value=dawn
+    hemi.color.lerpColors(sky,nightSky,night)
+    hemi.intensity=mix(1.48,1.17,night)
+    sun.color.lerpColors(light,nightLight,night)
+    sun.intensity=2.38-night*.87
+    rim.color.copy(temp.setHex(0xfff1d3)).lerp(nightLight,night)
+    const dh=size*.5,dw=dh*aspect
+    const d=Math.cos(pitch)*30
+    camera.position.set(x+Math.sin(az)*d,y+Math.sin(pitch)*30,z+Math.cos(az)*d)
+    focus.set(x,y,z)
+    camera.lookAt(focus)
+    mirror.position.copy(camera.position)
+    mirror.position.y=2*waterY-camera.position.y
+    mirror.lookAt(x,2*waterY-y,z)
+    for (const cam of [camera,mirror]){
+      Object.assign(cam,{left:-dw,right:dw,top:dh,bottom:-dh})
+      cam.updateProjectionMatrix()
+    }
+    lakeMesh.visible=false
+    gl.clippingPlanes=clip
+    gl.setRenderTarget(target)
+    gl.shadowMap.needsUpdate=true
+    gl.setClearColor(0x000000,0)
+    gl.render(scene,mirror)
+    gl.clippingPlanes=[]
+    gl.setRenderTarget(null)
+    lakeMesh.visible=true
+    gl.render(scene,camera)
+  }
+  return {scene,gl,env,camera,paint,lit,earth,draw}
+}
+
+// Only mask pixels between the lens and the player. A dithered cutout
+// preserves the cage silhouette and keeps the model visible behind leaves.
+export function cutaway(mat,env) {
+  const prior=mat.onBeforeCompile
+  mat.customProgramCacheKey=()=>prior.toString()+'-cutaway'
+  mat.onBeforeCompile=shader=>{
+    prior.call(mat,shader)
+    shader.uniforms.harePosition=env.hare
+    shader.fragmentShader='uniform vec3 harePosition;\n'+shader.fragmentShader
+      .replace('#include <clipping_planes_fragment>',`
+        #include <clipping_planes_fragment>
+        vec3 rel = -vViewPosition - (viewMatrix*vec4(harePosition,1.)).xyz;
+        if(rel.z>.18){
+          float r=length(rel.xy*vec2(1.33,1.));
+          float mask = smoothstep(.49,.816,r);
+          float dither=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));
+          if(mask<dither*.98)discard;
+        }
+      `)
+  }
+}
