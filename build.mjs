@@ -14,6 +14,18 @@ else {
 }
 async function files() {
   await cp('static', out, { recursive: true })
+  const rays = Array.from(
+    { length: 8 },
+    (_, i) => `<path d="M32 7v6" transform="rotate(${i * 45} 32 32)"/>`,
+  ).join('')
+  await writeFile(
+    out + '/mark.svg',
+    `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <rect width="64" height="64" rx="18" fill="#204b4d"/>
+    <circle cx="32" cy="32" r="13" fill="#ffcb64"/>
+    <g stroke="#ffcb64" stroke-width="3" stroke-linecap="round">${rays}</g>
+  </svg>`,
+  )
   const fonts = ['@fontsource/cormorant-garamond', '@fontsource-variable/outfit']
   await copyFile(
     'node_modules/' + fonts[0] + '/files/cormorant-garamond-latin-600-normal.woff2',

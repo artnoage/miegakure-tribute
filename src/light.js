@@ -176,7 +176,9 @@ function sunDisk(screen) {
         const d = 0.57 + 0.081 * Math.cos(phase)
         const x = p.x + d * Math.cos(view.az),
           z = actor - d * Math.sin(view.az)
-        target.set(x, p.y + 1.23 + 0.102 * Math.cos(time * 3), z)
+        // Rise clear of the brass crossbar, then settle alongside the hare.
+        const lift = 0.46 * smooth(clamp(1.7 - Math.hypot(p.x, p.w))) * cut.c
+        target.set(x, p.y + 1.23 + lift + 0.102 * Math.cos(time * 3), z)
         orb.lerpVectors(entry, target, smooth(clamp(taken / 0.62)))
         if (won > 0) {
           target.set(gate.x, gate.y + 1.189, gate.z + 0.11)
