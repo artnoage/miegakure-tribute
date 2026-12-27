@@ -399,7 +399,17 @@ export function trainingGarden(screen, game) {
     if (goal.visible) {
       const u = goal.position.z
       for (const y of fox ? [0.267, 1.117, 1.811] : [0.367, 1.012]) if (close(x, y, u, 0.733)) return [x, u]
-      if (friend?.visible && close(friend.position.x, 0.654, friend.position.z, 0.731)) return [x, u]
+      if (friend?.visible) {
+        // A thumb can land just below the paws or on the waving tail.
+        // Leave the return disc clear, especially when viewed from above.
+        const foxPos = friend.position
+        if (
+          close(foxPos.x, 0.207, foxPos.z, 0.827) ||
+          close(foxPos.x, 0.923, foxPos.z, 0.795) ||
+          close(foxPos.x + 0.617, 0.615, foxPos.z + 0.175, 0.521)
+        )
+          return [x, u]
+      }
     }
     for (const { l, g } of discs) {
       if (g.visible && close(l.x, 0.066, g.position.z, 0.689)) return [l.x, g.position.z]
