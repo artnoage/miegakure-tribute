@@ -1,8 +1,16 @@
 # This is not great Miegakure, Just a tribute
 
-[Play in your browser](https://metaskepsis.com/games/miegakure-tribute/). This independent game is a love letter to [Marc ten Bosch’s Miegakure](https://miegakure.com/). Anyone who has tried to find a bridge in four dimensions may owe the square in [xkcd #721, “Flatland”](https://xkcd.com/721/), an apology.
+**[Play the six gardens](https://metaskepsis.com/games/miegakure-tribute/)** · [Play on itch.io](https://artnoage.itch.io/miegakure-tribute) · [Watch the 27-second trailer](https://www.youtube.com/shorts/0dFAVPAEBeY) · [Run locally](#running-locally)
 
-Guide a white hare through two short tutorials and four puzzles in four spatial dimensions. All six gardens are open from the start. There is no timer. Use a browser with WebGL 2.
+This is my unofficial tribute to [Marc ten Bosch’s Miegakure](https://miegakure.com/). His game inspired the 4D turn.
+
+The fox needs a light. The spark is on your island, but there’s no bridge. **Press Space** to turn the garden in four dimensions. The hare stays put. What changed under its feet?
+
+[![Foxfire. A white hare and a fox stand on separate islands, surrounded by floating lanterns.](docs/foxfire.png)](https://metaskepsis.com/games/miegakure-tribute/#foxfire)
+
+Try [Foxfire](https://metaskepsis.com/games/miegakure-tribute/#foxfire) yourself. Pick up the spark, turn, walk across and turn back. Now you’re standing somewhere you couldn’t reach before.
+
+The game runs in a browser with WebGL 2. Two short lessons and four puzzles are open from the start. There is no timer.
 
 ## Playing
 
@@ -19,6 +27,12 @@ The prompt changes as you move. If you turn early or wander away, it points the 
 2. **The Moon Ferry** opens at `#moon-ferry`. Select the paper boat to board. A sail goes to the last open pool before a reef or the shore. **Stop** in each koi’s pool to bring it along. Bring both to the temple pier and walk up to the bronze bell.
 3. **The Kite Mill** opens at `#kite-mill`. Slide through spring, summer and autumn. Free both paper kites and bring the wind back to the mill. Each season reveals different paths. The bright part of the slider shows how far you can travel from your current spot. Step fully onto an island to slide farther. If you tap an island while the season is changing, the hare will walk there when the slide ends, provided there is a path.
 4. **The Star Loom** opens at `#star-loom`. Turn the slice through a pair of stars and walk across their bridge. Each crossing changes the thread from blue to gold or back again. Light all seven threads and finish at the Sun. If you lose your way, ask for a hint and choose **A little more** for a useful angle.
+
+| [Sail The Moon Ferry](https://metaskepsis.com/games/miegakure-tribute/#moon-ferry) | [Weave The Star Loom](https://metaskepsis.com/games/miegakure-tribute/#star-loom) |
+|---|---|
+| [![A paper boat moored beside a moonlit bell tower.](docs/the-moon-ferry.png)](https://metaskepsis.com/games/miegakure-tribute/#moon-ferry) | [![A blue thread connects two star islands. The chart shows the slice through both.](docs/star-loom.png)](https://metaskepsis.com/games/miegakure-tribute/#star-loom) |
+
+## Controls
 
 Click or tap to move. A drag changes the camera. Tap **Turn in 4D** or press **Space** once to see a different slice through the same garden. The hare stays at the same point during a turn. In the boat, watch the gold line on the chart turn through the lake. You can experiment freely and undo as often as you like.
 
@@ -46,9 +60,19 @@ In The Star Loom you can keep any angle between −90° and +90° and walk in th
 
 ## Running locally
 
-Use Node.js 22 or later and run `npm ci`, then `npm run dev`. Open the loopback address printed by the server. Run `npm test` for the geometry and gameplay tests. Use `npm run build` for an optimized static build in `dist/`.
+Use Node.js 22 or later.
 
-First Bloom, The Caged Sun and The Kite Mill share the garden recording. Foxfire, The Moon Ferry and The Star Loom share the ferry recording. Set `GARDEN_AUDIO` and `FERRY_AUDIO` to the respective MP3 paths, or put them at `.local/garden.mp3` and `.local/ferry.mp3`. A level with no recording uses the synthesized sound effects alone. The 3D geometry, textures and effects are generated in the browser.
+```sh
+git clone https://github.com/artnoage/miegakure-tribute.git
+cd miegakure-tribute
+npm ci
+npm test
+npm run dev
+```
+
+Open [the local game](http://127.0.0.1:5196/). Run `npm run build` for an optimized static build in `dist/`.
+
+The repository includes the synthesized sound effects. Music is optional. To add your own recordings, set `GARDEN_AUDIO` and `FERRY_AUDIO` to the respective MP3 paths or put them at `.local/garden.mp3` and `.local/ferry.mp3` before building. First Bloom, The Caged Sun and The Kite Mill share the garden recording. Foxfire, The Moon Ferry and The Star Loom share the ferry recording.
 
 ## How the garden works
 
@@ -75,3 +99,9 @@ At 0° walking changes X and Z. At 90° it changes X and W. In The Star Loom you
 - `test/advanced.test.js` searches for a route in both kite orders and replays each route at three frame rates. It also checks the mill’s travel limits and explores all 40 reachable combinations of island and thread state at the loom. It verifies that the shortest solution uses seven crossings and replays a route to the finish from each unfinished combination. It also checks approaches from 101 positions near the rim at both ends of each thread, at four frame rates.
 
 The local developer build has a browser inspection handle, `window.gardenTest`. The optimized bundle omits it.
+
+## Credits
+
+[Marc ten Bosch](https://marctenbosch.com/) created [Miegakure](https://miegakure.com/). The joke in the trailer is a nod to [“Flatland”, xkcd #721 by Randall Munroe](https://xkcd.com/721/).
+
+Vaios Laschos directed this independent tribute. OpenAI Codex wrote the code, procedural models, effects, tests and text. The game uses [Three.js](https://threejs.org/) to draw the gardens in the browser. The hosted version includes AI-generated music. Those recordings are separate from this repository.
