@@ -1,5 +1,5 @@
 import { Steering } from './advanced.js'
-import { clamp, damp, mix, smooth, section, route } from './world.js'
+import { clamp, damp, mix, smooth, section } from './world.js'
 
 // The chart is a view along X. Each island is a ball in XZW, so its
 // visible shore is a circle whose radius changes as the slice turns.
@@ -68,11 +68,15 @@ function project(cut) {
     }
   })
 }
-export function lineDistance(a, b, x, u) {
+export function nearestOnThread(a, b, x, u) {
   const dx = b.x - a.x,
     du = b.u - a.u
   const q = clamp(((x - a.x) * dx + (u - a.u) * du) / (dx * dx + du * du))
-  return Math.hypot(x - a.x - q * dx, u - a.u - q * du)
+  return { x: a.x + q * dx, u: a.u + q * du }
+}
+const onThread = (a, b, x, u) => {
+  const center = nearestOnThread(a, b, x, u)
+  return Math.hypot(x - center.x, u - center.u) <= 0.45
 }
 const inDisc = (p, x, u) => Math.abs(p.d) <= foot + 1e-8 && Math.hypot(x - p.x, u - p.u) <= p.walk + 1e-8
 const start = { x: stars[0].x, y: 0, z: stars[0].z, w: stars[0].w }
@@ -134,14 +138,32 @@ export class LoomPlay extends Steering {
     if (!this.link) return null
     const a = this.discs[this.link.a],
       b = this.discs[this.link.b]
-    return inDisc(a, x, u) || inDisc(b, x, u) || lineDistance(a, b, x, u) <= 0.45 ? 0 : null
+    return inDisc(a, x, u) || inDisc(b, x, u) || onThread(a, b, x, u) ? 0 : null
   }
   flat() {
     return { x: this.p.x, y: 0, z: this.depth, w: 0 }
   }
   go(x, u) {
-    if (this.busy || this.won) return false
-    return this.choosePath(route(this.flat(), 0, x, u, this.height))
+    if (this.busy || this.won || this.floor(x, u) === null) return false
+    const goal = { x, u }
+    if (!this.link) return this.choosePath([goal])
+
+    // Both shores and the beam are convex. When a straight walk might cut
+    // the corner between them, enter or leave the centerline inside the
+    // shore. Every segment is then entirely within one of the three shapes.
+    const a = this.discs[this.link.a],
+      b = this.discs[this.link.b]
+    const from = { x: this.p.x, u: this.depth }
+    for (const d of [a, b]) {
+      if (inDisc(d, from.x, from.u) && inDisc(d, x, u)) return this.choosePath([goal])
+    }
+    function approach(q) {
+      if (onThread(a, b, q.x, q.u)) return []
+      const [d, farBank] = inDisc(a, q.x, q.u) ? [a, b] : [b, a]
+      const f = (0.84 * d.walk) / Math.hypot(b.x - a.x, b.u - a.u)
+      return [{ x: mix(d.x, farBank.x, f), u: mix(d.u, farBank.u, f) }]
+    }
+    return this.choosePath([...approach(from), ...approach(goal), goal])
   }
   arrive(dest) {
     const { bit } = this.link

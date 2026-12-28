@@ -326,9 +326,11 @@ export function millGarden(screen, game) {
   }
   function pickTarget(close) {
     for (const { x, bit, token, mount } of take) {
-      if (game.bits & bit || !mount.visible) continue
-      const u = mount.position.z
-      if (close(x, token.position.y, u, 0.863) || close(x, 0.4, u, 0.548)) return [x, u]
+      const present = game.slidingSeason ? Math.abs(game.steering) <= 0.655 : mount.visible
+      if (game.bits & bit || !present) continue
+      const u = game.slidingSeason ? 0 : mount.position.z
+      const y = game.slidingSeason ? 1.465 : token.position.y
+      if (close(x, y, u, 0.863) || close(x, 0.4, u, 0.548)) return [x, u]
     }
     if (pad.g.visible && close(0, 0.12, pad.g.position.z, 0.732)) return [0, pad.g.position.z]
     if (

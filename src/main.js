@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { greenwood } from './garden.js'
 import { renderer } from './render.js'
-import { clamp, smooth, span, gate, inside } from './world.js'
+import { clamp, smooth, span, gate, inside, section } from './world.js'
 import { sliced } from './slice.js'
 import { land, pathStones, aviary, moonGate, stairRails } from './architecture.js'
 import { hare } from './hare.js'
@@ -496,7 +496,8 @@ function pixel(x, y, z) {
 }
 function target(X, Y) {
   if (!framing.pose) return null
-  const { axis, cut } = game
+  const { axis } = game
+  const cut = game.slidingSeason ? section({ ...game.p, w: game.steering }, 0) : game.cut
   const scale = innerHeight / framing.pose.size
   const close = (x, y, z, rad) => {
     const [a, b] = pixel(x, y, z)
@@ -642,7 +643,7 @@ function offPointer(e) {
 }
 canvas.addEventListener('pointercancel', offPointer)
 canvas.addEventListener('pointerup', (e) => {
-  if (pointerDown && !dragged && !game.busy && !game.won) {
+  if (pointerDown && !dragged && (!game.busy || game.slidingSeason) && !game.won) {
     const dest = target(e.clientX, e.clientY)
     if (lesson) $('toast').classList.remove('show')
     if (dest && !game.go(...dest)) {

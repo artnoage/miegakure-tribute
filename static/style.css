@@ -1562,6 +1562,8 @@ body.lesson #toast {
   outline-offset: 8px;
 }
 #stops {
+  z-index: 2;
+  pointer-events: none;
   display: flex;
   justify-content: space-between;
   align-items: center;

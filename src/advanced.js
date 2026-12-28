@@ -7,6 +7,7 @@ export class Steering extends Motion {
   reset() {
     super.reset()
     this.steering = null
+    this.afterSlide = null
     this.manual = this.adjusting = false
     this.message = ''
     this.y = 0.06
@@ -15,6 +16,7 @@ export class Steering extends Motion {
     return !!this.turn || this.steering !== null
   }
   stop() {
+    this.afterSlide = null
     this.point = null
     this.path = []
     this.manual = false
@@ -177,7 +179,16 @@ export class MillPlay extends Steering {
   snapshot() {
     return { ...super.snapshot(), bits: this.bits }
   }
+  get slidingSeason() {
+    return this.steering !== null && !this.axis
+  }
   go(x, u) {
+    // All six banks stay in place while W changes. Remember a quick tap
+    // on one and route it in the chosen season, once the slide finishes.
+    if (this.slidingSeason) {
+      this.afterSlide = [x, u]
+      return true
+    }
     if (!super.go(x, u)) return false
     return this.choosePath(this.path)
   }
@@ -186,8 +197,14 @@ export class MillPlay extends Steering {
     this.moving = false
     if (this.turn) this.updateTurn(dt, dx, quick)
     else if (!this.won) {
-      if (this.steering !== null) this.advance(dt, quick ? 15 : 5.7)
-      else {
+      if (this.steering !== null) {
+        this.advance(dt, quick ? 15 : 5.7)
+        if (this.afterSlide && !this.busy) {
+          const dest = this.afterSlide
+          this.afterSlide = null
+          if (!this.go(...dest)) this.message = 'Slide to find a connecting bridge.'
+        }
+      } else {
         this.beginWalk(dx, du)
         this.walkFrame(dt, dx, du)
       }

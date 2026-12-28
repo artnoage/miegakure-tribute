@@ -4,7 +4,7 @@ import { shadow, glow, ring } from './light.js'
 import { accents } from './architecture.js'
 import { waterY } from './render.js'
 import { clamp } from './world.js'
-import { stars, shore, lineDistance } from './loom.js'
+import { stars, shore, nearestOnThread } from './loom.js'
 import { lantern } from './belfry.js'
 
 const { gold, brass, ink, ivory } = accents
@@ -520,8 +520,8 @@ export function observatory(screen, game) {
     if (game.link) {
       const a = game.discs[game.link.a],
         b = game.discs[game.link.b]
-      const dist = lineDistance(a, b, x, u)
-      if (dist < 0.734) return [x, u]
+      const q = nearestOnThread(a, b, x, u)
+      if (Math.hypot(x - q.x, u - q.u) < 0.734) return [q.x, q.u]
     }
     return null
   }

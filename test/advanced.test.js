@@ -298,3 +298,54 @@ test('The Loom accepts a hand-aimed oblique crossing and recovers after leaving 
   for (const step of plan) cross(g, step)
   assert.ok(g.won)
 })
+
+// Sample the surface of each 3D walkable ball with a spiral. A projected
+// shore can be extremely thin, even when the island itself looks large.
+test('Walking from the rim to a thread never clips the water at the junction', () => {
+  const n = 101
+  for (const e of threads)
+    for (const at of [e.a, e.b])
+      for (let i = 0; i < n; i++) {
+        const { x, z, w } = stars[at],
+          phi = Math.acos(1 - (2 * i + 1) / n),
+          b = i * 2.39996323
+        const r = foot * 0.9999,
+          d = r * Math.sin(phi)
+        for (const fps of [20, 30, 60, 144]) {
+          const g = new LoomPlay(silent)
+          g.p = { x: x + Math.cos(phi) * r, z: z + Math.sin(b) * d, w: w + Math.cos(b) * d, y: 0 }
+          g.at = at
+          g.setSlice(e.angle)
+          assert.ok(g.ashore)
+          assert.equal(g.link, e)
+          const next = e.a === at ? e.b : e.a
+          const other = g.discs[next]
+          walk(g, other.x, other.u, fps)
+          assert.equal(g.at, next)
+          assert.equal(g.bits, e.bit)
+        }
+      }
+})
+test('An early tap during a season change walks in the chosen season, including after a fast reversal', () => {
+  const g = new MillPlay(silent)
+  g.steer(-3)
+  g.update(1 / 60, 0, 0, false)
+  assert.ok(g.go(-4.56, 2))
+  g.steer(3)
+  assert.equal(g.afterSlide, null)
+  assert.ok(g.go(4.56, 2))
+  settle(g, 30, false, supported)
+  assert.equal(g.p.w, 3)
+  assert.ok(Math.abs(g.p.x - 4.56) < 0.001)
+  g.undo()
+  assert.equal(g.p.w, 3)
+  assert.equal(g.p.x, 0)
+  g.undo()
+  assert.deepEqual(g.p, g.spawn)
+  shift(g, -3)
+  g.steer(3)
+  assert.ok(g.go(-4.56, 2))
+  settle(g, 30, true, supported)
+  assert.equal(g.p.x, 0)
+  assert.match(g.message, /bridge/)
+})
