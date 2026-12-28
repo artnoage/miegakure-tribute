@@ -51,6 +51,8 @@ function lake(env) {
       uniform float turn;
       uniform float ferry;
       uniform float dusk;
+      uniform float cosmos;
+      uniform float season;
       uniform vec2 boat;
       uniform vec3 hare;
       ${common}
@@ -88,6 +90,15 @@ function lake(env) {
         lake+=vec3(.36,.237,.136)*(1.-night)*exp(-sun*4.3);
         float sparkle=smoothstep(.705,.93,.49*ripple+.32*wave+.19*wave2);
         lake+=vec3(1.,.91,.73)*sparkle*(.31+2.*exp(-sun*7.))*(1.-.78*night);
+        if (season!=0.) {
+          float fall=max(0.,season),bud=max(0.,-season);
+          vec3 warm=mix(vec3(.185,.347,.355),vec3(1.,.581,.194),sky);
+          vec3 spring=mix(vec3(.128,.559,.676),vec3(1.,.633,.645),sky);
+          vec3 seasonLake=mix(spring,warm,fall);
+          seasonLake=mix(seasonLake,vec3(1.,.899,.693),.71*foam);
+          seasonLake+=sun*.008+sparkle*vec3(.76,.696,.49)+.084*(wave2-.5);
+          lake=mix(lake,seasonLake,.874*(fall+bud));
+        }
         if(dusk>.5){
           // A band of apricot light reflects beyond the lantern bank.
           vec3 horizon=mix(vec3(.128,.067,.233), vec3(.064,.12,.246),turn);
@@ -134,13 +145,41 @@ function lake(env) {
           lake+=vec3(.014,.19,.228)*exp(-path*1.35)*(.32+.68*mist)*edge;
           lake+=vec3(.047,.23,.27)*exp(-length(p-boat)*1.32);
         }
+        if(cosmos>.5){
+          // A distant starfield below the ripples. Three curtains drift
+          // independently in the reflected sky as the slice turns.
+          vec2 pos=s+drift*.38;
+          float cloud=clouds(pos*vec2(4.,7.)+vec2(.033*t,0.));
+          float edge=uv.y+.17*uv.x+.14*cloud-.64;
+          lake=mix(vec3(.006,.009,.048),vec3(.039,.042,.192),.39*sky+.63*cloud);
+          lake+=vec3(.129,.018,.162)*exp(-abs(edge+.31)*5.)*(.25+foam);
+          for(int i=0;i<3;i++){
+            float id=float(i);
+            float ray=pos.x*3.79+.41*id-.29*t;
+            float wavefront=.075*sin(ray+turn)+.038*sin(ray*2.7+.17*t+id);
+            float arc=edge-.17*id-wavefront;
+            float ribbon=exp(-abs(arc)*mix(12.,44.,step(arc,0.)));
+            float pleat=noise(vec2(78.*pos.x+sin(7.*pos.y)+t+id*8.,2.*pos.y));
+            lake+=mix(vec3(.009,.294,.31),vec3(.096,.097,.347),id*.5)
+                   *ribbon*(.26+.26*pleat+.83*foam)*(.57+.36*sin(ray+.4));
+          }
+          vec2 grid=pos*47.;
+          vec2 id=floor(grid);
+          float prob=noise(id*2.5);
+          float star=length(fract(grid)-.19-.62*vec2(noise(id),noise(id+91.)));
+          float glint=1.-smoothstep(.0,.105,star);
+          lake+=vec3(.91,.929,1.)*glint*step(.793,prob)*(.7+.3*sin(5.*t+id.x*71.));
+          lake+=vec3(.09,.132,.234)*sparkle;
+          lake+=vec3(.018,.19,.207)*exp(-length(p-hare.xz)*.771)*(.4+wave);
+          ring=0.;
+        }
         // A second camera sees the garden from below the water plane.
         vec2 ruv=vec2(1.-uv.x,uv.y)+drift;
         vec4 reflected=texture2D(reflection,ruv);
         float amount=mix(.41,.69,mist);
         lake=lake*(1.-amount*reflected.a)+reflected.rgb*amount;
         lake+=ring*vec3(.71,.61,.27)*pow(max(0.,cos(15.*d+wave)),4.);
-        lake-=mix(.042,.021,ferry)*dot(uv-.5,uv-.5);
+        lake-=mix(.042,.021,ferry)*dot(uv-.5,uv-.5)*(1.-cosmos);
         gl_FragColor=vec4(lake,1.);
         #include <colorspace_fragment>
       }`,
@@ -205,6 +244,8 @@ export function renderer(canvas) {
     turn: { value: 0 },
     ferry: { value: 0 },
     dusk: { value: 0 },
+    cosmos: { value: 0 },
+    season: { value: 0 },
     boat: { value: new T.Vector2() },
     silk: { value: texture() },
     time: { value: 0 },
@@ -264,7 +305,15 @@ export function renderer(canvas) {
     sun.color.lerpColors(light, nightLight, night)
     sun.intensity = 2.38 - night * 0.87
     rim.color.copy(temp.setHex(0xfff1d3)).lerp(nightLight, night)
-    if (env.dusk.value) {
+    if (env.cosmos.value) {
+      hemi.color.setHex(0xb9c7ff)
+      hemi.groundColor.setHex(0xff9f6b)
+      hemi.intensity = 1.55
+      sun.color.setHex(0xffddaa)
+      sun.intensity = 2.28
+      rim.color.setHex(0x9ecfff)
+      rim.intensity = 1.61
+    } else if (env.dusk.value) {
       hemi.color.setHex(0xe4ddff)
       hemi.groundColor.setHex(0xffc59e)
       hemi.intensity = 1.282

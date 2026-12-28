@@ -122,9 +122,8 @@ export class Motion {
     }
     if (this.amount !== before) this.cut = section(p, this.amount * HALF_PI)
   }
-  walkFrame(dt, dx, du) {
-    const p = this.p
-    const U = this.axis ? 'w' : 'z'
+  walkFrame(dt, dx, du, p = this.p, axis = this.axis, heightAt = this.height) {
+    const U = axis ? 'w' : 'z'
     if (dx || du) {
       this.path = []
       this.point = null
@@ -151,7 +150,7 @@ export class Motion {
         b /= length
         d = Math.min(length, remaining)
       }
-      const advance = walk(p, this.axis, a * d, b * d, this.height)
+      const advance = walk(p, axis, a * d, b * d, heightAt)
       if (advance > 0) {
         this.face = Math.atan2(a, b)
         this.moving = true

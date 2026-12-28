@@ -22,6 +22,14 @@
         <path d="M4.6 12 3 3l6 4a9 9 0 0 1 6 0l6-4-1.6 9 2.6 3c-3 0-5.8 1.9-10 6-4.2-4.1-7-6-10-6Z" />
         <path d="M6.5 12q2 0 3 1.8m8-1.8q-2 0-3 1.8M11 18h2" />
       </symbol>
+      <symbol id="kiteIcon" viewBox="0 0 24 24">
+        <path d="M7 8 19 2l2 11-11 3zM7 8l14 5M19 2 10 16c-6 2 1 4-6 6M4 13l1.5 2L8 13" />
+      </symbol>
+      <symbol id="starIcon" viewBox="0 0 24 24">
+        <path
+          d="m12 1 2.4 8.6L23 12l-8.6 2.5L12 23l-2.4-8.5L1 12l8.6-2.4ZM5 5l2 2m10 10 2 2m-14 0 2-2M17 7l2-2"
+        />
+      </symbol>
       <symbol id="boat" viewBox="0 0 24 24">
         <path d="M2 10l10 3 10-3-5 8H7zM6 11l6-8 6 8M12 3v10M3 21h18" />
       </symbol>
@@ -86,6 +94,7 @@
           ><svg id="amber"><use href="#fish" /></svg><svg id="jade"><use href="#fish" /></svg
         ></span>
       </div>
+      <p id="ability" hidden></p>
     </header>
     <nav aria-label="Game controls">
       <button
@@ -111,6 +120,9 @@
       <button id="sound" class="round" aria-label="Mute" title="Mute (M)">
         <svg><use href="#speaker" /></svg>
       </button>
+      <button id="rewind" class="round" title="Undo move (Z)" aria-label="Undo move" hidden>
+        <svg><use href="#back" /></svg>
+      </button>
       <button id="restart" class="round" title="Restart (R)" aria-label="Restart">
         <svg><use href="#reload" /></svg>
       </button>
@@ -130,6 +142,12 @@
       </button>
       <button id="second">
         <svg><use href="#boat" /></svg><span><small>Level 2</small>The Moon Ferry</span>
+      </button>
+      <button id="third">
+        <svg><use href="#kiteIcon" /></svg><span><small>Level 3</small>The Kite Mill</span>
+      </button>
+      <button id="fourth">
+        <svg><use href="#starIcon" /></svg><span><small>Level 4</small>The Star Loom</span>
       </button>
       <button id="guideLink">How to play</button>
     </aside>
@@ -213,12 +231,44 @@
       <span id="progress" aria-hidden="true"></span>
       <span id="instruction" aria-live="polite"></span>
     </div>
+    <aside id="atlas" hidden aria-label="Star chart">
+      <div id="sky">
+        <canvas
+          id="stars"
+          width="520"
+          height="520"
+          aria-label="Drag to change the angle through the hare"
+        ></canvas>
+      </div>
+      <span id="alignment"></span>
+    </aside>
     <div id="controls">
       <div id="movement" class="action">
         <span class="desktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></span>
         <span id="moveLabel" class="desktop">Click to walk</span
         ><span id="tapLabel" class="touch">Tap to walk</span>
       </div>
+      <section id="instrument" hidden aria-label="Fourth dimension">
+        <div id="reading"><span id="axisName"></span><output id="measure" for="slider"></output></div>
+        <div id="rail">
+          <div id="scale">
+            <div id="limits"></div>
+            <div id="ticks"></div>
+            <i id="knob"></i>
+          </div>
+          <input
+            type="range"
+            min="-3"
+            max="3"
+            step="0.01"
+            value="0"
+            id="slider"
+            aria-label="Fourth dimension"
+          />
+          <div id="stops"><button></button><button></button><button></button></div>
+        </div>
+        <div id="steerKeys" class="desktop"><kbd>J</kbd><kbd>L</kbd></div>
+      </section>
       <button
         id="turn"
         aria-label="Turn in 4D"

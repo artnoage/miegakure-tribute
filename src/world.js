@@ -11,7 +11,7 @@ export const radius = 0.165
 export const sunReach = 0.66
 
 export function section(p, angle) {
-  const c = angle === HALF_PI ? 0 : Math.cos(angle),
+  const c = Math.abs(angle) === HALF_PI ? 0 : Math.cos(angle),
     s = Math.sin(angle)
   const offset = p.w * c - p.z * s
   return {

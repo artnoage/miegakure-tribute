@@ -96,6 +96,7 @@ export function sectionMap() {
       step: '#d55632',
       link: '#eaa05d',
       passage: '#eaa05d',
+      plank: '#fc9a46',
     }
     for (const a of game.layout ? game.grounds : [...game.grounds, ...walls]) {
       if (p.x < a.x1 || p.x > a.x2) continue

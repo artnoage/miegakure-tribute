@@ -1,6 +1,6 @@
 # The Caged Sun
 
-Guide a white hare through two short tutorials and two puzzles in four spatial dimensions. All four gardens are open from the start. There is no timer. Use a browser with WebGL 2.
+Guide a white hare through two short tutorials and four puzzles in four spatial dimensions. All six gardens are open from the start. There is no timer. Use a browser with WebGL 2.
 
 ## Playing
 
@@ -15,21 +15,29 @@ The prompt changes as you move. If you turn early or wander away, it points the 
 
 1. **The Caged Sun** opens at `#caged-sun`. Free a little sun and carry it to the moon gate. Jade discs mark useful places to turn.
 2. **The Moon Ferry** opens at `#moon-ferry`. Select the paper boat to board. A sail goes to the last open pool before a reef or the shore. **Stop** in each koi’s pool to bring it along. Bring both to the temple pier and walk up to the bronze bell.
+3. **The Kite Mill** opens at `#kite-mill`. Slide through spring, summer and autumn. Free both paper kites and bring the wind back to the mill. Each season reveals different paths. The bright part of the slider shows how far you can travel from your current spot. Step fully onto an island to slide farther.
+4. **The Star Loom** opens at `#star-loom`. Turn the slice through a pair of stars and walk across their bridge. Each crossing changes the thread from blue to gold or back again. Light all seven threads and finish at the Sun. If you lose your way, ask for a hint and choose **A little more** for a useful angle.
 
 Click or tap to move. A drag changes the camera. Tap **Turn in 4D** or press **Space** once to see a different slice through the same garden. The hare stays at the same point during a turn. In the boat, watch the gold line on the chart turn through the lake. You can experiment freely and undo as often as you like.
 
+In The Kite Mill the slider moves the hare in the hidden direction. Tap a season or drag for smaller steps. After a quarter turn you can walk along W, and the slider moves you along Z.
+
+In The Star Loom you can keep any angle between −90° and +90° and walk in that slice. Drag the angle slider or turn the line on the chart. Selecting a neighboring star sets the angle for you. Then tap its island in the scene to walk there. You can turn on an island. While you are on a beam, walk to either end or undo.
+
 | Action | Keyboard | Mouse or touch |
 |---|---|---|
-| Choose a garden | 1 or 2 for the full puzzles | Levels |
+| Choose a garden | 1 through 4 for the full puzzles | Levels |
 | Walk | WASD or arrows | Select the ground |
 | Sail | W or S in the starting view | Select a lit circle on the lake or chart |
 | Step ashore at a pier | A or D in the starting view | Select the pier or bank |
-| Change the slice | Space | Turn in 4D |
-| Inspect the rotation | Hold Space, then use left and right | Hold the turn button, then slide sideways |
-| Open the map or chart | I | Select the axes in a full puzzle, or hold the turn button |
+| Turn 90° | Space | Turn in 4D or Turn 90° |
+| Move in the hidden direction at the mill | J and L | Drag the slider or tap a season |
+| Choose a slice angle at the loom | J and L | Drag the slider or chart, or select a star |
+| Inspect a quarter turn outside the loom | Hold Space, then use left and right | Hold the turn button, then slide sideways |
+| Open the map or chart | I | Select the axes or hold the turn button. At the loom the chart stays open. |
 | Change the view | Q and E to orbit, C to reset | Drag to orbit, scroll or pinch to zoom |
 | Ask for a hint | H | Light bulb |
-| Undo a turn or ferry move | Z | Light bulb, then Undo, or the chart’s back arrow |
+| Undo a turn, ferry move or advanced action | Z | Use the back arrow or open the light bulb and choose Undo |
 | Restart the current level | R | Circular arrow in the main toolbar |
 | Mute or unmute | M | Speaker |
 | Toggle full screen where available | F | Full screen icon |
@@ -38,7 +46,7 @@ Click or tap to move. A drag changes the camera. Tap **Turn in 4D** or press **S
 
 Use Node.js 22 or later and run `npm ci`, then `npm run dev`. Open the loopback address printed by the server. Run `npm test` for the geometry and gameplay tests. Use `npm run build` for an optimized static build in `dist/`.
 
-First Bloom and The Caged Sun share the garden recording. Foxfire and The Moon Ferry share the ferry recording. Set `GARDEN_AUDIO` and `FERRY_AUDIO` to the respective MP3 paths, or put them at `.local/garden.mp3` and `.local/ferry.mp3`. A level with no recording uses the synthesized sound effects alone. The 3D geometry, textures and effects are generated in the browser.
+First Bloom, The Caged Sun and The Kite Mill share the garden recording. Foxfire, The Moon Ferry and The Star Loom share the ferry recording. Set `GARDEN_AUDIO` and `FERRY_AUDIO` to the respective MP3 paths, or put them at `.local/garden.mp3` and `.local/ferry.mp3`. A level with no recording uses the synthesized sound effects alone. The 3D geometry, textures and effects are generated in the browser.
 
 ## How the garden works
 
@@ -49,7 +57,7 @@ z = zₚ + u cos θ
 w = wₚ + u sin θ
 ```
 
-At 0° walking changes X and Z. At 90° it changes X and W. The intermediate angles are inspectable. The inset in the first level shows the same line over the ZW section at the hare’s current X. The ferry chart shows the lake at X = 0, with Z across and W down.
+At 0° walking changes X and Z. At 90° it changes X and W. In The Star Loom you can walk at intermediate angles and change Z and W together. The inset in the first level shows the same line over the ZW section at the hare’s current X. The ferry chart shows the lake at X = 0, with Z across and W down. The star chart has W across and Z down. On the star chart the white dot follows the hare, and the pale line shows the slice. Press I to enlarge the chart.
 
 - `src/world.js` defines the garden, the shared collision rules and the path search for clicks. Walking can only reach points connected in the current slice.
 - `src/slice.js` clips 4D solids built from convex 3D parts with finite W extents. At 90° it computes each XY intersection directly and extrudes it through the W interval.
@@ -60,5 +68,8 @@ At 0° walking changes X and Z. At 90° it changes X and W. The intermediate ang
 - `src/ferry.js` defines the five-by-five lake, boarding, sailing and landing. Each detailed hint performs a breadth-first search from the current stop with the two collected fish recorded as bits. The two orientations are freely interchangeable at rest.
 - `src/chart.js` draws the chart from those same rules. `src/night.js`, `src/belfry.js` and `src/voyage.js` build and animate the twilight garden.
 - `test/ferry.test.js` checks the movement rules against a separate board representation, proves all reachable stops can lead to a win, checks both collection orders and replays the puzzle through the bell at multiple frame rates. `test/world.test.js` checks the original puzzle, its geometry and its complete route.
+- `src/advanced.js` handles undo and the mill’s extra direction of travel. It computes the connected interval under the hare’s feet from the solid boundaries and the foot radius. `src/mill.js` and `src/wind.js` build the seasonal garden and the paper kites.
+- `src/loom.js` projects each spherical island through the hare’s slice and walks in local slice coordinates. The chart and light bridges use the same seven connections. `src/observatory.js` draws the star islands. `src/instrument.js` runs the controls for both puzzles.
+- `test/advanced.test.js` searches for a route in both kite orders and replays each route at three frame rates. It also checks the mill’s travel limits and explores all 40 reachable combinations of island and thread state at the loom. It verifies that the shortest solution uses seven crossings and replays a route to the finish from each unfinished combination.
 
 The local developer build has a browser inspection handle, `window.gardenTest`. The optimized bundle omits it.

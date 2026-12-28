@@ -27,6 +27,11 @@ export class Framing {
       this.defaultAz = this.lesson.fox ? -0.294 : -0.466
       this.defaultPitch = this.surface.env.aspect.value < 0.9 ? 0.754 : 0.573
     }
+    if (this.advanced) {
+      const narrow = this.surface.env.aspect.value < 0.9
+      this.defaultAz = this.loom ? (narrow ? -0.458 : 0.257) : narrow ? -0.248 : -0.29
+      this.defaultPitch = narrow ? 0.833 : this.loom ? 0.596 : 0.574
+    }
     this.home()
     this.az = this.targetAz
     this.pitch = this.targetPitch
@@ -203,9 +208,106 @@ export class Framing {
     )
     return { x: midX * co, z: -midX * si, y: midV / cp, size: size / zoom }
   }
+  advancedFrame(p, dt, won, quiet) {
+    const game = this.advanced
+    const aspect = this.surface.env.aspect.value
+    const height = this.surface.gl.domElement.clientHeight
+    const narrow = aspect < 0.9,
+      small = clamp((590 - height) / 245)
+    const az = this.az,
+      pitch = this.pitch
+    const co = Math.cos(az),
+      si = Math.sin(az),
+      cp = Math.cos(pitch),
+      sp = Math.sin(pitch)
+    let l = Infinity,
+      r = -Infinity,
+      b = Infinity,
+      t = -Infinity
+    function include(x, y, u, radius = 0) {
+      const h = co * x - si * u,
+        v = cp * y - sp * (x * si + u * co)
+      l = Math.min(l, h - radius)
+      r = Math.max(r, h + radius)
+      b = Math.min(b, v - radius)
+      t = Math.max(t, v + radius)
+    }
+    const u = game.cut.depth(p.z, p.w)
+    if (this.loom) {
+      for (const q of game.discs) {
+        if (!q.r) continue
+        // Give a newly appearing sliver gradually more influence over
+        // framing. Every shore wide enough to land on gets full weight.
+        const reveal = smooth(clamp(q.r / 0.987))
+        const x = mix(p.x, q.x, reveal),
+          depth = mix(u, q.u, reveal)
+        include(x, -0.32, depth, q.r)
+        include(
+          x - (q.i === 0 ? 0.34 : 0),
+          Math.min(3.128, q.r * 2.83),
+          depth - q.r * 0.613,
+          Math.min(q.r, 0.423),
+        )
+      }
+    } else {
+      for (const bed of game.grounds) {
+        const limits = span(game.cut, bed.z1, bed.z2, bed.w1, bed.w2)
+        if (!limits) continue
+        for (const x of [bed.x1, bed.x2]) {
+          for (const d of limits) {
+            include(x, -0.75, d, 0.089)
+            include(x, 0.69, d, 0.117)
+          }
+        }
+      }
+      if (game.cut.c > 0.57) {
+        include(0, 4.52, -2.36, 0.1)
+        for (const s of [-1, 1]) include(5.32 * s, 3.57, -2.66, 0.714)
+      } else {
+        include(p.x, 2.994, 0)
+      }
+    }
+    include(p.x, 1.523, u, 0.339)
+    const fit = narrow ? 1.058 : this.loom ? 1.321 : 1.101
+    const size = Math.max(
+      (t - b) * (narrow ? (this.loom ? 1.908 : 1.774) : 1.318 + small * 0.365),
+      ((r - l) * fit) / aspect,
+      this.loom ? 7.63 : 8.562,
+    )
+    const focus = clamp((this.zoom - 1) * 0.928)
+    const chart = this.loom && !narrow ? -0.071 * size * aspect : 0
+    const midX = mix((l + r) * 0.5 + chart, p.x * co - u * si, focus)
+    const midV = mix(
+      (b + t) * 0.5 - size * (narrow ? (this.loom ? 0.004 : 0.021) : 0.027),
+      cp * 0.68 - sp * (p.x * si + u * co),
+      focus,
+    )
+    const result = { az, pitch, x: midX * co, z: -midX * si, y: midV / cp, size: size / this.zoom }
+    if (won > 0) {
+      const f = smooth(clamp(won / (quiet ? 0.24 : 1.96)))
+      const x = this.loom ? -2.36 : 0,
+        z = this.loom ? 3.25 : -1.91
+      result.az = mix(az, this.loom ? 0.11 : -0.198, f)
+      result.pitch = mix(pitch, 0.322, f)
+      result.x = mix(result.x, x - (narrow ? 0 : Math.min(2.42, aspect * 1.528)), f)
+      result.y = mix(result.y, narrow ? (this.loom ? 2.656 : 3.543) : this.loom ? 1.323 : 1.851, f)
+      result.z = mix(result.z, z - 0.36, f)
+      result.size = mix(
+        result.size,
+        narrow ? Math.max(9.26, (this.loom ? 5.51 : 7.486) / aspect) : this.loom ? 6.176 : 7.544,
+        f,
+      )
+    }
+    if (!this.pose) this.pose = result
+    for (const k of ['x', 'y', 'z', 'size']) this.pose[k] = damp(this.pose[k], result[k], dt, quiet ? 42 : 9)
+    this.pose.az = result.az
+    this.pose.pitch = result.pitch
+    return this.pose
+  }
   frame(p, dt, amount, won, quiet = false) {
     this.az = damp(this.az, this.targetAz, dt, quiet ? 30 : 9)
     this.pitch = damp(this.pitch, this.targetPitch, dt, 12)
+    if (this.advanced) return this.advancedFrame(p, dt, won, quiet)
     const blend = smooth(amount),
       a = this.endFrame(p, false),
       b = this.endFrame(p, true)

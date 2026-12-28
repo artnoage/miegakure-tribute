@@ -17,6 +17,11 @@ import { chart } from './chart.js'
 import { group } from './geometry.js'
 import { Lesson, lessons } from './lessons.js'
 import { trainingGarden } from './training.js'
+import { MillPlay } from './advanced.js'
+import { millGarden } from './mill.js'
+import { LoomPlay } from './loom.js'
+import { observatory } from './observatory.js'
+import { instruments } from './instrument.js'
 
 const $ = (id) => document.getElementById(id)
 const canvas = $('garden'),
@@ -66,6 +71,22 @@ const levelsById = {
     icon: 'crescent',
     end: 'The bell sings',
     text: 'Two koi, together again.',
+    next: 'kite-mill',
+  },
+  'kite-mill': {
+    button: 'third',
+    title: 'The Kite Mill',
+    icon: 'kiteIcon',
+    end: 'On the wind',
+    text: 'Both kites fly over the mill.',
+    next: 'star-loom',
+  },
+  'star-loom': {
+    button: 'fourth',
+    title: 'The Star Loom',
+    icon: 'starIcon',
+    end: 'A sky of gold',
+    text: 'Seven threads, one constellation.',
     next: 'caged-sun',
   },
 }
@@ -90,6 +111,11 @@ function loadGarden(id) {
     const game = new Lesson(audio, id)
     return { game, root: local.scene, ...trainingGarden(local, game) }
   }
+  if (id === 'kite-mill' || id === 'star-loom') {
+    const loom = id === 'star-loom'
+    const game = loom ? new LoomPlay(audio) : new MillPlay(audio)
+    return { game, root: local.scene, ...(loom ? observatory(local, game) : millGarden(local, game)) }
+  }
   if (id === 'moon-ferry') return { ...nightGarden(local), game: new FerryPlay(audio), root: local.scene }
   const models = [land(), pathStones(), aviary(), moonGate(), stairRails()].map((m) =>
     sliced(local.scene, m, earth),
@@ -105,10 +131,17 @@ let game,
   lesson,
   garden,
   moon,
+  advanced,
+  loom,
   suggest,
   wasAboard = false,
   lastObjective
 const diagram = sectionMap()
+const control = instruments(() => {
+  hint(false)
+  levels(false)
+  stopPreview()
+}, toast)
 const ferryMap = chart((dir) => {
   if (!moon || game.busy) return
   hint(false)
@@ -150,6 +183,8 @@ function select() {
   document.activeElement?.blur()
   level = id
   moon = id === 'moon-ferry'
+  loom = id === 'star-loom'
+  advanced = loom || id === 'kite-mill'
   lesson = Object.hasOwn(lessons, id)
   if (garden) garden.root.visible = false
   if (!gardens.has(id)) gardens.set(id, loadGarden(id))
@@ -159,11 +194,18 @@ function select() {
   if (lesson && game.won) game.reset()
   surface.env.ferry.value = Number(moon)
   surface.env.dusk.value = Number(!!game.fox)
-  audio.score(moon || !!game.fox)
+  surface.env.season.value = 0
+  surface.env.cosmos.value = Number(loom)
+  audio.score(moon || loom || !!game.fox)
+  framing.advanced = advanced ? game : null
+  framing.loom = loom
+  control.select(advanced ? game : null, loom)
   framing.ferry = moon ? game : null
   framing.lesson = lesson ? game : null
   framing.format()
-  document.body.classList.toggle('moon', moon)
+  document.body.classList.toggle('moon', moon || loom)
+  document.body.classList.toggle('advanced', advanced)
+  document.body.classList.toggle('loom', loom)
   document.body.classList.toggle('lesson', lesson)
   document.body.classList.toggle('foxfire', !!game.fox)
   document.body.classList.remove('lit', 'won', 'inside')
@@ -179,7 +221,11 @@ function select() {
     'aria-label',
     title +
       '. Walk with WASD, arrows or a tap. Tap Space to change the fourth dimension.' +
-      (moon ? ' Select glowing stops to sail.' : ''),
+      (moon
+        ? ' Select glowing stops to sail.'
+        : advanced
+          ? ' Use J and L to ' + (loom ? 'rotate the slice.' : 'slide through seasons.')
+          : ''),
   )
   for (const name of ['goalIcon', 'endIcon']) $(name).setAttribute('href', '#' + icon)
   for (const [key, value] of Object.entries(levelsById))
@@ -187,8 +233,8 @@ function select() {
   $('endTitle').textContent = end
   $('endText').textContent = text
   $('nextLabel').textContent = levelsById[next].title
-  $('undoLabel').textContent = moon ? 'Undo move' : 'Undo turn'
-  $('undo').title = moon ? 'Undo the last move (Z)' : 'Undo the last turn (Z)'
+  $('undoLabel').textContent = moon || advanced ? 'Undo move' : 'Undo turn'
+  $('undo').title = moon || advanced ? 'Undo the last move (Z)' : 'Undo the last turn (Z)'
   $('map').setAttribute(
     'aria-label',
     moon
@@ -220,9 +266,13 @@ function hint(open, extra = false, guide = false) {
     $('clue').hidden = guide
     $('help').setAttribute('aria-label', $('hintTitle').textContent)
     $('clue').textContent = game.hint(extra)
-    $('controlsText').textContent = moon
-      ? 'Select the boat to board. Choose a glowing circle on the lake or chart to sail until a reef or the shore stops you. You must stop at a koi to bring it along. Select a pier to step ashore.'
-      : 'Select a spot on the ground to walk there, or use the arrow keys. The jade discs mark useful places to turn.'
+    $('controlsText').textContent = advanced
+      ? loom
+        ? 'Select a neighboring star on the chart, drag the chart or set the angle with the slider. Walk across the beam to light a thread. Cross it a second time to erase it. Finish at the Sun.'
+        : 'Slide W to walk through spring, summer and autumn. Tap a season to go straight to it. A narrow bridge limits how far you can slide. Turn in 4D to swap the Z and W controls.'
+      : moon
+        ? 'Select the boat to board. Choose a glowing circle on the lake or chart to sail until a reef or the shore stops you. You must stop at a koi to bring it along. Select a pier to step ashore.'
+        : 'Select a spot on the ground to walk there, or use the arrow keys. The jade discs mark useful places to turn.'
     if (moon && extra && game.aboard && !game.busy) {
       const move = crossings(game.boat, game.fish, game.axis)[0]
       if (move?.axis === game.axis) {
@@ -230,7 +280,10 @@ function hint(open, extra = false, guide = false) {
         diagram.open()
       }
     }
-    $('keysHelp').hidden = !moon
+    $('keysHelp').hidden = !(moon || advanced)
+    $('keysHelp').textContent = advanced
+      ? 'Use J and L to adjust the slider. Press Z to undo or C to center the view.'
+      : 'With the starting view, press W or S to sail. Use A or D to step onto a pier.'
     $('detail').hidden = guide || extra || game.hint(true) === game.hint(false)
     $('undo').hidden = game.busy || !game.history.length
   }
@@ -317,6 +370,7 @@ for (const [id, action] of Object.entries({
   again: reset,
   undo,
   mapUndo: undo,
+  rewind: undo,
   q: () => framing.rotate(-1),
   e: () => framing.rotate(1),
 })) {
@@ -329,6 +383,8 @@ const hotkeys = {
   KeyI: 'compass',
   Digit1: 'first',
   Digit2: 'second',
+  Digit3: 'third',
+  Digit4: 'fourth',
   KeyF: 'screen',
   KeyH: 'hint',
   KeyM: 'sound',
@@ -340,12 +396,32 @@ const moveCodes = new Set(['KeyW', 'KeyS', 'KeyA', 'KeyD', 'ArrowLeft', 'ArrowRi
 const keycaps = Array.from(document.querySelectorAll('kbd')).map((el) => [el, 'Key' + el.textContent])
 function blur() {
   keys.clear()
+  control.release()
   game.held = false
 }
 window.addEventListener('blur', blur)
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey) return
   const k = e.code
+  if (
+    e.target === $('slider') &&
+    ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown'].includes(k)
+  )
+    return
+  if (advanced && !game.won && (k === 'KeyJ' || k === 'KeyL')) {
+    e.preventDefault()
+    if (!e.repeat) {
+      audio.start()
+      control.adjust(k === 'KeyJ' ? -1 : 1, 0)
+      keys.add(k)
+    }
+    return
+  }
+  if (loom && k === 'KeyI' && !game.won) {
+    e.preventDefault()
+    if (!e.repeat) $('atlas').classList.toggle('large')
+    return
+  }
   if (k === 'Space' && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
   if (!(k in hotkeys || moveCodes.has(k) || ['Space', 'Escape', 'KeyZ', 'Enter', 'KeyC'].includes(k))) return
   if (k === 'Enter' && e.target.tagName === 'BUTTON') return
@@ -356,6 +432,7 @@ window.addEventListener('keydown', (e) => {
     levels(false)
     hint(false)
     diagram.close()
+    $('atlas').classList.remove('large')
     return
   }
   if (k in hotkeys) {
@@ -382,6 +459,7 @@ window.addEventListener('keydown', (e) => {
 })
 window.addEventListener('keyup', (e) => {
   keys.delete(e.code)
+  if (e.code === 'KeyJ' || e.code === 'KeyL') control.release()
   if (e.code === 'Space') game.held = false
 })
 window.addEventListener('pointerdown', audio.start, { capture: true })
@@ -424,7 +502,7 @@ function target(X, Y) {
     const [a, b] = pixel(x, y, z)
     return Math.hypot(X - a, Y - b) < Math.max(scale * rad, 18)
   }
-  if (lesson) {
+  if (lesson || advanced) {
     const hit = garden.hit(close)
     if (hit) return hit
   } else if (moon) {
@@ -457,6 +535,10 @@ function target(X, Y) {
     }
   }
   ray.setFromCamera({ x: (X / innerWidth) * 2 - 1, y: 1 - (Y / innerHeight) * 2 }, camera)
+  if (loom) {
+    ray.ray.at((0.057 - ray.ray.origin.y) / ray.ray.direction.y, marker)
+    return garden.onPlane(marker.x, marker.z)
+  }
   let best = 1e6,
     hit = null
   for (const bed of game.grounds) {
@@ -564,7 +646,10 @@ canvas.addEventListener('pointerup', (e) => {
     const dest = target(e.clientX, e.clientY)
     if (lesson) $('toast').classList.remove('show')
     if (dest && !game.go(...dest)) {
-      const range = Math.hypot(game.p.x - dest[0], game.p[game.axis ? 'w' : 'z'] - dest[1])
+      const range = Math.hypot(
+        game.p.x - dest[0],
+        (loom ? game.depth : game.p[game.axis ? 'w' : 'z']) - dest[1],
+      )
       if (range > 0.65)
         toast(
           moon
@@ -579,7 +664,11 @@ canvas.addEventListener('pointerup', (e) => {
                 : game.cue.turn
                   ? 'Try Turn in 4D from here.'
                   : 'Follow the gold ring.'
-              : 'No path in this slice.',
+              : loom
+                ? 'Line up two stars to make a bridge.'
+                : advanced
+                  ? 'Slide to find a connecting bridge.'
+                  : 'No path in this slice.',
         )
     }
   }
@@ -661,7 +750,8 @@ function lessonPrompt() {
   return action + ' the ' + cue.object + extra + '.'
 }
 function updateUI(view) {
-  compass(view)
+  if (!loom) compass(view)
+  if (advanced) control.update()
   if (moon && game.aboard !== wasAboard) {
     wasAboard = game.aboard
     if (wasAboard) diagram.open()
@@ -680,22 +770,22 @@ function updateUI(view) {
       ? !!game.cue.turn && !game.busy
       : moon
         ? game.aboard && !game.busy && !game.sails && !game.axis
-        : !!padAt(game.p),
+        : !advanced && !!padAt(game.p),
   )
   $('turn').querySelector('svg').style.transform = 'rotate(' + game.amount * 90 + 'deg)'
   for (const [el, k] of keycaps) el.classList.toggle('on', keys.has(k))
   if (time > toastUntil) $('toast').classList.remove('show')
   document.body.classList.toggle(
     'inside',
-    !moon && !lesson && ((inside(game.p) && game.amount < 0.65) || framing.zoom > 1.17),
+    !moon && !lesson && !advanced && ((inside(game.p) && game.amount < 0.65) || framing.zoom > 1.17),
   )
   document.body.classList.toggle(
     'night',
-    !!game.fox || moon || (!lesson && game.p.w < -2.72 && game.amount < 0.45),
+    !!game.fox || moon || loom || (!lesson && !advanced && game.p.w < -2.72 && game.amount < 0.45),
   )
   const state = lesson
     ? lessonPrompt()
-    : [game.aboard, game.fish, game.side, game.pierInView, !!game.taken].join('/')
+    : [game.bits, game.aboard, game.fish, game.side, game.pierInView, !!game.taken].join('/')
   if (lastObjective !== state) {
     lastObjective = state
     let goal
@@ -723,6 +813,13 @@ function updateUI(view) {
         'aria-label',
         Number(!!(game.fish & 1)) + Number(!!(game.fish & 2)) + ' of 2 koi',
       )
+    } else if (advanced) {
+      const count = game.bits.toString(2).split('1').length - 1
+      goal = loom
+        ? 'Light all threads.   ' + count + ' / 7'
+        : count === 2
+          ? 'Return to the mill.'
+          : 'Free both kites.   ' + count + ' / 2'
     } else {
       goal = game.taken ? 'Carry the sun to the moon gate.' : 'Free the sun from its cage.'
       if (!wasLit && game.taken && !game.won) toast('You caught the sun.')
@@ -757,7 +854,7 @@ function updateUI(view) {
   }
   if (game.won > (lesson ? 1.898 : 2.4) && $('complete').hidden) {
     $('complete').hidden = false
-    $(moon ? 'again' : 'next').focus({ preventScroll: true })
+    $(loom ? 'again' : 'next').focus({ preventScroll: true })
   }
 }
 function step(now) {
@@ -769,10 +866,14 @@ function step(now) {
     key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft'),
     key('KeyS', 'ArrowDown') - key('KeyW', 'ArrowUp'),
   )
+  if (advanced && !game.won) {
+    const shift = key('KeyL') - key('KeyJ')
+    if (shift) control.adjust(shift, dt)
+  }
   game.update(dt, game.turn ? key('KeyD', 'ArrowRight') - key('KeyA', 'ArrowLeft') : dx, du, motion.matches)
   const { p, cut, amount, taken, won } = game
   const view = framing.frame(p, dt, amount, won, motion.matches)
-  if (!moon && !lesson && lastCut !== cut) {
+  if (!moon && !lesson && !advanced && lastCut !== cut) {
     const { models, grove } = garden
     for (const obj of models) obj.update(cut)
     grove.update(cut)
@@ -790,12 +891,12 @@ function step(now) {
       ? smooth(clamp((won - 0.803) * 3)) * smooth(clamp(3.47 - won))
       : smooth(clamp((won - 2.27) * 3)) * smooth(clamp(4.5 - won)),
   )
-  if (lesson) garden.update(time, view)
+  if (lesson || advanced) garden.update(time, view)
   else if (moon) garden.update(game, time, suggest, view.az)
   else garden.spark.update(p, cut, time, taken, won, view, game.y)
   pointer.visible = !!game.point
   if (preview.visible) {
-    if (game.moving || game.turn || game.won || previewUntil < time) stopPreview()
+    if (game.moving || game.busy || game.won || previewUntil < time) stopPreview()
     else preview.material.opacity = 0.86 * smooth(clamp((previewUntil - time) * 3))
   }
   if (game.point) {
@@ -805,11 +906,12 @@ function step(now) {
     pointer.scale.setScalar(1 + 0.12 * Math.sin(time * 8))
   }
   updateUI(view)
-  if (!moon && !lesson) {
+  if (!moon && !lesson && !advanced) {
     garden.water.update(time, cut, won)
     garden.wind.update(time, cut, won)
   }
-  if (lesson) surface.draw(view, time, game.fox ? 0.92 : 0, game.fox ? 0.406 : 0.122)
+  if (advanced) surface.draw(view, time, loom ? 1 : 0, 0)
+  else if (lesson) surface.draw(view, time, game.fox ? 0.92 : 0, game.fox ? 0.406 : 0.122)
   else surface.draw(view, time, clamp(-p.w / 4) * (1 - cut.s * 0.79), clamp(p.w / 4) * (1 - cut.s * 0.79))
   if (!ready) {
     ready = true

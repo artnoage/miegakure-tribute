@@ -797,8 +797,8 @@ body:not(.moon) .round[aria-expanded='true']:hover {
   color: var(--gold);
   width: 1.25em;
 }
-body:not(.moon) #again,
-body.moon #next {
+body:not(.loom) #again,
+body.loom #next {
   background: transparent;
   color: inherit;
   box-shadow: none;
@@ -806,21 +806,21 @@ body.moon #next {
   font-size: 1em;
   padding: 0.7em 1.15em;
 }
-body:not(.moon) #again::before {
+body:not(.loom) #again::before {
   display: none;
 }
-body:not(.moon) #again svg {
+body:not(.loom) #again svg {
   color: inherit;
 }
-body:not(.moon) #again {
+body:not(.loom) #again {
   margin-top: 0.39em;
 }
-body.moon .victory {
+body.loom .victory {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
-body.moon #next {
+body.loom #next {
   order: 2;
   margin-top: 0.44em;
 }
@@ -1058,7 +1058,7 @@ body.moon {
   .moon #complete {
     padding-top: 5.2vh;
   }
-  .moon #next {
+  .loom #next {
     margin-top: 0.21em;
   }
 }
@@ -1407,5 +1407,492 @@ body.lesson #toast {
   #lessonCue {
     font-size: 13px;
     bottom: calc(var(--edge) + 4.261em);
+  }
+}
+
+/* The two advanced levels add one control for the hidden coordinate
+   or the depth angle. The brass rail marks the available interval. */
+.advanced #controls {
+  grid-template-columns: 1fr auto auto 1fr;
+  gap: 1em;
+}
+#ability {
+  font-size: 0.97em;
+  margin: 0.32em 0;
+  line-height: 1.28;
+  max-width: 23em;
+}
+.advanced #objective {
+  white-space: pre;
+}
+.advanced #turn {
+  font-size: 1.07em;
+  padding: 0.95em 1.33em;
+  min-height: 4em;
+}
+.advanced #turn kbd {
+  font-size: 0.79em;
+}
+#rewind:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#instrument {
+  border-radius: 3em;
+  color: var(--paper);
+  background: #153b3ef5;
+  box-shadow:
+    0 6px 19px #13343636,
+    inset 0 0 0 3px #153b3e,
+    inset 0 0 0 4px #f7d58b7d;
+  height: 4.49em;
+  display: flex;
+  align-items: center;
+  gap: 1.17em;
+  padding: 0 1.47em 0 1.76em;
+  pointer-events: auto;
+}
+.loom #instrument {
+  background: #1b2449f7;
+  box-shadow:
+    0 6px 19px #07122e6b,
+    inset 0 0 0 1px #ffce839c,
+    inset 0 0 0 4px #1f284d,
+    inset 0 0 0 5px #fff3da38;
+}
+#reading {
+  width: 3.37em;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  line-height: 1.2;
+}
+#axisName {
+  font-weight: 550;
+  font-size: 0.97em;
+}
+#measure {
+  font-size: 0.91em;
+  font-variant-numeric: tabular-nums;
+  color: #ffdd89;
+}
+#rail {
+  position: relative;
+  width: clamp(196px, 17vw, 310px);
+  height: 3.426em;
+}
+#scale {
+  position: absolute;
+  inset: 30% 0.714em auto;
+  height: 4px;
+  background: #d7e7e354;
+  border-radius: 4px;
+  pointer-events: none;
+}
+#limits {
+  position: absolute;
+  border-radius: inherit;
+  height: 100%;
+  background: linear-gradient(90deg, #ffbcc1, #c8f19c, #ffd075);
+}
+#ticks i {
+  position: absolute;
+  background: var(--paper);
+  top: 50%;
+  height: 0.61em;
+  width: 0.22em;
+  transform: translate(-50%, -50%);
+  border-radius: 1em;
+}
+.loom #ticks i:not(.middle) {
+  opacity: 0.5;
+  width: 2px;
+  height: 0.423em;
+}
+.loom #ticks i.bright:not(.middle) {
+  opacity: 1;
+  height: 0.72em;
+  width: 0.27em;
+  color: #ffda8c;
+  background: currentColor;
+  box-shadow: 0 0 6px #f9b36f;
+}
+.loom #limits {
+  background: #a2e3ed;
+}
+#knob {
+  position: absolute;
+  top: 50%;
+  width: 1.05em;
+  height: 1.05em;
+  border: 2px solid #fff9d8;
+  background: #ffb33f;
+  box-shadow:
+    0 0 0 2px #644424,
+    0 0 11px #ffd385bd;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+#slider {
+  position: absolute;
+  cursor: ew-resize;
+  inset: 0 0 auto;
+  margin: 0;
+  width: 100%;
+  height: 2.273em;
+  appearance: none;
+  opacity: 0;
+  touch-action: none;
+  font-size: inherit;
+  z-index: 1;
+}
+#slider::-webkit-slider-thumb {
+  appearance: none;
+  width: 1.428em;
+  height: 1.428em;
+  font-size: inherit;
+}
+#slider::-moz-range-thumb {
+  width: 1.428em;
+  height: 1.428em;
+  border: none;
+}
+#rail:has(#slider:focus-visible) #scale {
+  outline: 2px solid #ffffff;
+  outline-offset: 8px;
+}
+#stops {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: absolute;
+  bottom: -0.36em;
+  left: -0.36em;
+  right: -0.36em;
+}
+#stops button {
+  height: 2.42em;
+  min-width: 3.25em;
+  padding: 0.47em 0.42em 0.3em;
+  font-size: 0.894em;
+  color: #dfede8;
+}
+#stops button.chosen,
+#stops button:hover {
+  color: #ffdc81;
+}
+#stops button:nth-child(2) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+#steerKeys {
+  display: flex;
+  gap: 0.22em;
+}
+#steerKeys kbd {
+  font-size: 0.78em;
+  color: #fff4d3;
+  background: #ffffff11;
+  border: 1px solid #fff9d375;
+  box-shadow: none;
+}
+#steerKeys kbd.on {
+  background: #ffcf80;
+  color: #142c35;
+}
+#instrument.blocked #scale {
+  opacity: 0.51;
+}
+#atlas {
+  position: fixed;
+  left: var(--pad);
+  top: 49%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: clamp(170px, 17.4vw, 268px);
+  filter: drop-shadow(0 6px 14px #0e072d80);
+  color: #fff5d6;
+  z-index: 1;
+}
+#sky {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+#stars {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+  touch-action: none;
+  border-radius: 50%;
+}
+#sky button {
+  display: block;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 18%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+#sky button:hover,
+#sky button:focus-visible {
+  outline: 1px solid #ffe4a6;
+  background: #ffebbe16;
+}
+#sky button[aria-current='true'] {
+  pointer-events: none;
+}
+#alignment {
+  font-size: 1.022em;
+  line-height: 1.29;
+  color: #a6f2fd;
+  text-shadow: 0 1px 5px #081626;
+  margin-top: 0.41em;
+  pointer-events: none;
+}
+#atlas.woven #alignment {
+  color: #ffcf6d;
+}
+#atlas.large {
+  width: clamp(225px, 28vw, 390px);
+}
+body.won #atlas,
+body.loom #compass,
+body.loom #diagram,
+.loom .extras > p:not(#controlsText, #keysHelp),
+.loom .extras > span {
+  display: none !important;
+}
+.moon:not(.loom) #again {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  color: inherit;
+}
+body.advanced #toast {
+  z-index: 2;
+  max-width: 88vw;
+  white-space: normal;
+  text-align: center;
+  width: max-content;
+}
+@media (max-width: 1200px) {
+  .advanced #movement > span.desktop:first-child,
+  .advanced #orbit > span.desktop {
+    display: none;
+  }
+}
+@media (max-width: 940px), (pointer: coarse) {
+  .advanced #movement,
+  .advanced #orbit,
+  #steerKeys {
+    display: none;
+  }
+  .advanced #controls {
+    grid-template-columns: auto auto;
+  }
+  .advanced #instrument {
+    padding: 0 1.6em;
+  }
+}
+@media (min-aspect-ratio: 9/10) and (max-width: 820px) {
+  .advanced #compass svg {
+    width: 4.78em;
+    height: 4.49em;
+  }
+  .advanced #levels span {
+    display: none;
+  }
+  .advanced #levels {
+    width: var(--circle);
+    padding: 0;
+  }
+  .advanced #levels svg {
+    width: 51%;
+    height: 51%;
+  }
+  .advanced nav {
+    gap: 0.42em;
+  }
+  .advanced h1 {
+    font-size: clamp(25px, 4.4vw, 36px);
+  }
+  .advanced #ability {
+    font-size: 0.88em;
+  }
+  #atlas {
+    width: clamp(119px, 18vw, 161px);
+    top: 54%;
+  }
+}
+@media (max-aspect-ratio: 9/10) {
+  #atlas {
+    top: calc(var(--edge) * 0.6);
+    left: auto;
+    right: var(--pad);
+    width: clamp(124px, 38vw, 198px);
+    transform: none;
+  }
+  #alignment {
+    font-size: 0.9em;
+    margin-top: 0.17em;
+  }
+  .loom h1 {
+    font-size: clamp(25px, 7.44vw, 43px);
+  }
+  .loom .goal {
+    font-size: clamp(11.9px, 3.54vw, 16px);
+    gap: 0.41em;
+  }
+  .loom #ability {
+    max-width: 49vw;
+  }
+  .loom header {
+    top: calc(var(--edge) * 0.89);
+  }
+  .advanced nav {
+    gap: 0.64em;
+  }
+  .advanced #compass svg {
+    width: 5.76em;
+    height: 5.71em;
+  }
+  .advanced #toast {
+    bottom: calc(var(--edge) + 10em);
+  }
+}
+@media (max-width: 595px) {
+  .advanced #turn {
+    min-height: 4.45em;
+    padding: 0;
+    width: 4.45em;
+  }
+  .advanced #turn svg {
+    width: 2.04em;
+    height: 2.04em;
+  }
+  .advanced #turn span,
+  .advanced #turn kbd {
+    display: none;
+  }
+  .advanced #controls {
+    gap: 0.62em;
+  }
+  .advanced #instrument {
+    gap: 0.675em;
+    padding: 0 1.37em;
+  }
+  #rail {
+    width: clamp(105px, calc(93vw - 169px), 224px);
+  }
+  .advanced #compass {
+    left: 0.51em;
+    bottom: calc(var(--edge) + 4.77em);
+  }
+  .advanced #compass svg {
+    width: 5em;
+    height: 5em;
+  }
+  .advanced nav {
+    gap: 0.48em;
+  }
+  .advanced #levels span {
+    display: none;
+  }
+  #stops button {
+    font-size: 0.85em;
+  }
+}
+@media (max-width: 380px) {
+  .advanced nav {
+    gap: 0.37em;
+  }
+  .advanced h1 {
+    font-size: 30px;
+  }
+  .loom h1 {
+    font-size: 25px;
+  }
+  .loom .goal svg {
+    display: none;
+  }
+  .advanced #ability {
+    font-size: 0.873em;
+  }
+  .advanced #compass svg {
+    width: 4.3em;
+    height: 4.42em;
+  }
+  #stops button {
+    font-size: 0.788em;
+  }
+}
+@media (max-height: 550px) {
+  #atlas {
+    width: clamp(110px, 35vh, 162px);
+    top: 56%;
+  }
+  .advanced #controls {
+    font-size: 12px;
+    bottom: 8px;
+  }
+  .advanced #turn {
+    font-size: 1.04em;
+  }
+  .advanced #toast {
+    bottom: 6em;
+  }
+  .advanced #ability {
+    font-size: 0.83em;
+    max-width: 18em;
+  }
+  #alignment {
+    font-size: 0.84em;
+  }
+}
+
+#sky button {
+  min-width: 34px;
+}
+@media (max-width: 595px) {
+  .advanced #turn {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.12em;
+  }
+  .advanced #turn svg {
+    width: 1.55em;
+    height: 1.55em;
+  }
+  .advanced #turn::after {
+    content: attr(data-short);
+    font-size: 0.77em;
+  }
+  .loom header {
+    max-width: 51vw;
+  }
+  .loom .goal {
+    font-size: clamp(11.9px, 3.42vw, 15px);
+  }
+}
+@media (max-width: 345px) {
+  .loom h1 {
+    font-size: 23px;
+  }
+  .loom .goal {
+    font-size: 11.5px;
+  }
+  .advanced #compass svg {
+    width: 3.71em;
+  }
+  .advanced nav {
+    gap: 0.31em;
+  }
+  #alignment {
+    font-size: 0.83em;
   }
 }
