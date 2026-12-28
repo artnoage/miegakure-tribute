@@ -24,6 +24,7 @@ import { observatory } from './observatory.js'
 import { instruments } from './instrument.js'
 
 const $ = (id) => document.getElementById(id)
+const gameTitle = document.title
 const canvas = $('garden'),
   audio = sounds(),
   motion = matchMedia('(prefers-reduced-motion: reduce)')
@@ -216,7 +217,7 @@ function select() {
     $('progress').replaceChildren(...Array.from({ length: steps }, () => document.createElement('i')))
   }
   $('title').textContent = title
-  document.title = id === 'caged-sun' ? title : title + ' · The Caged Sun'
+  document.title = title + ' · ' + gameTitle
   canvas.setAttribute(
     'aria-label',
     title +
@@ -424,7 +425,7 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'Space' && e.target.tagName === 'BUTTON' && e.target.matches(':focus-visible')) return
   if (!(k in hotkeys || moveCodes.has(k) || ['Space', 'Escape', 'KeyZ', 'Enter', 'KeyC'].includes(k))) return
-  if (k === 'Enter' && e.target.tagName === 'BUTTON') return
+  if (k === 'Enter' && ['BUTTON', 'A'].includes(e.target.tagName)) return
   e.preventDefault()
   if (e.repeat) return
   audio.start()

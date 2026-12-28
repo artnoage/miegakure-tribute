@@ -457,6 +457,10 @@ body.won #controls button {
   animation: spin 4s linear infinite;
   color: #bc682d;
 }
+#loading h2 {
+  text-align: center;
+  font-size: clamp(24px, 7.6vw, 58px);
+}
 #loading.ready {
   opacity: 0;
 }
@@ -724,12 +728,34 @@ body.inside:not(.won)::after {
   z-index: 5;
   right: var(--pad);
   top: calc(var(--edge) + var(--circle) + 1em);
-  width: min(20em, 90vw);
+  width: min(21em, 90vw);
   border: 1px solid #ffdc9496;
   border-radius: 1.44em;
   background: #fff9eafb;
   box-shadow: 0 9px 35px #0e343935;
   padding: 0.55em;
+}
+#levelList h2 {
+  font-size: 1.52em;
+  margin: 0.35em 0 0.6em;
+  text-align: center;
+  line-height: 1.04;
+}
+.credits {
+  margin: 0.38em 0.5em 0;
+  border-top: 1px solid #16373826;
+  padding: 0.62em 0 0.26em;
+  text-align: center;
+  font-size: 0.94em;
+}
+.credits a {
+  display: inline-block;
+  line-height: 1.95;
+  color: #815019;
+  text-underline-offset: 0.22em;
+}
+.credits a:last-child {
+  display: block;
 }
 #levelList button {
   display: flex;

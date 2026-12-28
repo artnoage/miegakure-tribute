@@ -1,4 +1,6 @@
-# The Caged Sun
+# This is not great Miegakure, Just a tribute
+
+[Play in your browser](https://metaskepsis.com/games/miegakure-tribute/). This independent game is a love letter to [Marc ten Bosch’s Miegakure](https://miegakure.com/). Anyone who has tried to find a bridge in four dimensions may owe the square in [xkcd #721, “Flatland”](https://xkcd.com/721/), an apology.
 
 Guide a white hare through two short tutorials and four puzzles in four spatial dimensions. All six gardens are open from the start. There is no timer. Use a browser with WebGL 2.
 
